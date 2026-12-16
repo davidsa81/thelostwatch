@@ -1556,12 +1556,10 @@ function drawCounter(x, y, tiles) {
   rr(ctx, x + w - 58, y - 28, 28, 8, 2); fs(ctx, '#3a2a1a', null);
   if (room.id === 'bakery') {
     [[40, '#d99a4a'], [70, '#e8b060'], [100, '#d99a4a']].forEach(([o, c]) => { ell(ctx, x + o, y - 10, 12, 6); fs(ctx, c, OUTL, 1.4); });
-    rr(ctx, x + 150, y - 22, 46, 12, 3); fs(ctx, '#f3ecd8', OUTL, 1.4);
-    ctx.fillStyle = '#3a2414'; ctx.font = 'bold 8px Trebuchet MS'; ctx.textAlign = 'center'; ctx.fillText('PAN 1🪙', x + 173, y - 13);
+    signBox('PAN 1 MONEDA', x + 178, y - 16, 8, 70, '#f3ecd8');
   } else {
     wallClock(x + 30, y - 12, 8, 2, '#fbf3e2', '#c9a23a');
-    rr(ctx, x + 50, y - 20, 34, 10, 3); fs(ctx, '#f3ecd8', OUTL, 1.2);
-    ctx.fillStyle = '#3a2414'; ctx.font = 'bold 7px Trebuchet MS'; ctx.textAlign = 'center'; ctx.fillText('REPARACIONES', x + 67, y - 12.5);
+    signBox('REPARACIONES', x + 72, y - 16, 8, 64, '#f3ecd8');
   }
 }
 function drawSack(sk) {
@@ -2280,6 +2278,16 @@ function drawBread(e) {
   ctx.strokeStyle = '#b5762e'; ctx.lineWidth = 1.2;
   for (const o of [-4, 0, 4]) { ctx.beginPath(); ctx.moveTo(x + o - 2, y - 3); ctx.lineTo(x + o + 2, y + 2); ctx.stroke(); }
 }
+// Cartel que se ajusta a su texto (reduce la letra si no cabe en maxW)
+function signBox(text, cx, cy, size, maxW, bg = '#f6ecd4') {
+  let fsz = size;
+  ctx.font = `bold ${fsz}px Trebuchet MS`;
+  while (ctx.measureText(text).width > maxW - 12 && fsz > 6) { fsz -= 0.5; ctx.font = `bold ${fsz}px Trebuchet MS`; }
+  const tw = ctx.measureText(text).width, w = tw + 12, h = fsz + 8;
+  rr(ctx, cx - w / 2, cy - h / 2, w, h, 4); fs(ctx, bg, OUTL, 1.5);
+  ctx.fillStyle = '#3a2414'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, cx, cy + 0.5);
+  ctx.textBaseline = 'alphabetic';
+}
 // Puesto del mercado con toldo de rayas
 function drawStall(p, col, sign, keeper, look) {
   const x = p.x, y = p.y, open = inHours(ERA.hours.market);
@@ -2304,8 +2312,7 @@ function drawStall(p, col, sign, keeper, look) {
     ctx.moveTo(ax, y - 72); ctx.lineTo(ax + 15.3, y - 72); ctx.lineTo(ax + 15.3, y - 56); ctx.quadraticCurveTo(ax + 7.6, y - 50, ax, y - 56); ctx.closePath();
     fs(ctx, i % 2 ? '#fbf3e2' : col, OUTL, 1.6);
   }
-  rr(ctx, x - 30, y - 88, 60, 15, 4); fs(ctx, '#f6ecd4', OUTL, 1.6);
-  ctx.fillStyle = '#3a2414'; ctx.font = 'bold 9px Trebuchet MS'; ctx.textAlign = 'center'; ctx.fillText(sign, x, y - 77.5);
+  signBox(sign, x, y - 81, 10, 96);
 }
 function drawApples() {
   for (const a of apples) if (a.takenDay < day) {
