@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>The Lost Watch</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -60,13 +60,16 @@
 
   #touch { position: fixed; inset: 0; pointer-events: none; display: none; }
   body.touch #touch { display: block; }
-  #stick { position: fixed; left: 30px; bottom: 30px; width: 120px; height: 120px; border-radius: 50%; background: rgba(250,240,215,.25); border: 2px solid rgba(250,240,215,.5); }
-  #knob { position: absolute; left: 35px; top: 35px; width: 50px; height: 50px; border-radius: 50%; background: rgba(250,240,215,.75); }
-  .tbtn { position: fixed; pointer-events: auto; width: 74px; height: 74px; border-radius: 50%; border: 2px solid rgba(250,240,215,.7); background: rgba(60,40,25,.55); color: #fff; font-size: 30px; }
-  #btnAct { right: 26px; bottom: 40px; }
-  #btnRun { right: 112px; bottom: 22px; width: 62px; height: 62px; font-size: 24px; }
-  #btnAct.ready { background: rgba(200,140,40,.85); }
-  #btnRun.on { background: rgba(106,168,79,.8); }
+  #stick { position: fixed; width: 92px; height: 92px; margin: -46px 0 0 -46px; border-radius: 50%; background: rgba(250,240,215,.13); border: 2px solid rgba(250,240,215,.35); opacity: 0; transition: opacity .15s; pointer-events: none; }
+  #stick.on { opacity: 1; }
+  #knob { position: absolute; left: 25px; top: 25px; width: 38px; height: 38px; border-radius: 50%; background: rgba(250,240,215,.55); box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+  .tbtn { position: fixed; pointer-events: auto; width: 64px; height: 64px; border-radius: 50%; border: 2px solid rgba(250,240,215,.45); background: rgba(60,40,25,.32); color: #fff; font-size: 26px; padding: 0; opacity: .55; transition: opacity .2s, background .2s, transform .1s; }
+  .tbtn:active { transform: scale(.92); }
+  #btnAct { right: calc(18px + env(safe-area-inset-right)); bottom: calc(34px + env(safe-area-inset-bottom)); }
+  #btnRun { right: calc(94px + env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom)); width: 52px; height: 52px; font-size: 21px; }
+  #btnAct.ready { background: rgba(200,140,40,.85); opacity: 1; animation: pulse 1.6s ease-in-out infinite; }
+  #btnRun.on { background: rgba(106,168,79,.8); opacity: 1; }
+  @media (orientation: portrait) { .tbtn { bottom: calc(44px + env(safe-area-inset-bottom)); } #btnRun { bottom: calc(26px + env(safe-area-inset-bottom)); } }
   /* ---- Pantalla de inicio ---- */
   #screen.intro { background: radial-gradient(ellipse at 50% 35%, rgba(70,50,110,.55), rgba(12,8,22,.88)); backdrop-filter: blur(3px); }
   #screen.intro .card { background: linear-gradient(180deg, #fdf5e0, #efdcb4); border: 4px solid #c9a23a; border-radius: 22px; max-width: 480px; padding: 10px 22px 18px;

@@ -884,22 +884,35 @@ addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 
 const stick = { id: null, ox: 0, oy: 0, x: 0, y: 0 };
+const STICK_R = 42;            // radio de recorrido del joystick (px)
 let touchRun = false;
+// Joystick flotante: aparece donde apoyas el dedo y desaparece al soltar
+function showStick(x, y) {
+  const el = $('stick');
+  el.style.left = x + 'px'; el.style.top = y + 'px';
+  el.classList.add('on');
+}
 addEventListener('touchstart', e => {
+  if (state !== 'play') return;
   for (const t of e.changedTouches) {
-    if (t.target.closest && t.target.closest('button, .card')) continue;
-    if (stick.id === null && t.clientX < innerWidth * 0.55) { stick.id = t.identifier; stick.ox = t.clientX; stick.oy = t.clientY; stick.x = stick.y = 0; }
+    if (t.target.closest && t.target.closest('button, .card, #hud')) continue;
+    // cualquier parte libre de la pantalla sirve, salvo la esquina de los botones
+    const inButtons = t.clientX > innerWidth - 190 && t.clientY > innerHeight - 170;
+    if (stick.id === null && !inButtons) { stick.id = t.identifier; stick.ox = t.clientX; stick.oy = t.clientY; stick.x = stick.y = 0; showStick(t.clientX, t.clientY); }
   }
 }, { passive: true });
 addEventListener('touchmove', e => {
   for (const t of e.changedTouches) if (t.identifier === stick.id) {
     let dx = t.clientX - stick.ox, dy = t.clientY - stick.oy; const d = Math.hypot(dx, dy);
-    if (d > 50) { dx = dx / d * 50; dy = dy / d * 50; }
-    stick.x = dx / 50; stick.y = dy / 50;
+    // si el dedo se aleja mucho, la base le sigue (no hay que volver al punto inicial)
+    if (d > STICK_R * 1.6) { const k = (d - STICK_R * 1.6) / d; stick.ox += dx * k; stick.oy += dy * k; dx -= dx * k; dy -= dy * k; showStick(stick.ox, stick.oy); }
+    const dd = Math.hypot(dx, dy);
+    if (dd > STICK_R) { dx = dx / dd * STICK_R; dy = dy / dd * STICK_R; }
+    stick.x = dx / STICK_R; stick.y = dy / STICK_R;
     $('knob').style.transform = `translate(${dx}px,${dy}px)`;
   }
 }, { passive: true });
-const endTouch = e => { for (const t of e.changedTouches) if (t.identifier === stick.id) { stick.id = null; stick.x = stick.y = 0; $('knob').style.transform = ''; } };
+const endTouch = e => { for (const t of e.changedTouches) if (t.identifier === stick.id) { stick.id = null; stick.x = stick.y = 0; $('knob').style.transform = ''; $('stick').classList.remove('on'); } };
 addEventListener('touchend', endTouch); addEventListener('touchcancel', endTouch);
 $('btnAct').addEventListener('touchstart', e => { e.preventDefault(); if (state === 'play') act(); });
 $('btnAct').addEventListener('click', () => { if (state === 'play' && !isTouch) act(); });
