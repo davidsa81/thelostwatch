@@ -1,0 +1,2480 @@
+'use strict';
+/* =========================================================
+   THE LOST WATCH — Capítulo 1: Villarreloj, 1920
+   Estilo cartoon dibujado por código (sin imágenes externas).
+   Cada época es un objeto de datos (ERA): añadir épocas = añadir datos.
+   ========================================================= */
+
+// ---------- CONFIGURACIÓN ----------
+const TILE = 40, COLS = 48, ROWS = 34;
+const WW = COLS * TILE, WH = ROWS * TILE;
+const GRASS = 0, ROAD = 1, PLAZA = 2, HOUSE = 3, TREE = 4, WATER = 5, BRIDGE = 6, FURN = 7;   // FURN: mueble (bloquea el paso, no la vista)
+const TOTAL_PIECES = 5;
+const CH = 1.45;                       // tamaño de los personajes
+const OUTL = 'rgba(45,28,18,.92)';     // color del contorno
+
+// ---------- DATOS DE LA ÉPOCA (coordenadas en casillas) ----------
+const ERA = {
+  name: 'Villarreloj, 1920',
+  price: 15,
+  start: [3.5, 16.5],
+  jail: [33.5, 28.7],
+  houses: [
+    { x: 14, y: 5, w: 6, h: 5, roof: '#c8643c' },
+    { x: 22, y: 4, w: 5, h: 5, roof: '#a85a3a', wall: '#f3dccb' },
+    { x: 31, y: 4, w: 7, h: 6, roof: '#7a4a8a', sign: 'RELOJERÍA', clock: true, wall: '#efe6d6' },
+    { x: 39, y: 5, w: 5, h: 5, roof: '#7d6a5e', abandoned: true },
+    { x: 14, y: 21, w: 7, h: 5, roof: '#d98a3a', sign: 'PANADERÍA', wall: '#f6e6c8' },
+    { x: 22, y: 24, w: 5, h: 5, roof: '#4f8a6a', wall: '#e8efe0' },
+    { x: 31, y: 23, w: 6, h: 5, roof: '#4f6a9a', sign: 'COMISARÍA', wall: '#e3e6ec' },
+    { x: 39, y: 22, w: 5, h: 6, roof: '#b4503c' },
+  ],
+  decoTrees: [[12, 2], [19, 2], [26, 2], [35, 2], [42, 2], [37, 30], [43, 31], [13, 12], [20, 12]],
+  bushes: [[21.5, 11.5], [36.5, 11.5], [21.5, 22.5], [36.5, 22.5], [13.5, 14.5], [13.5, 18.5],
+           [26.5, 10.5], [30.5, 11.5], [41.5, 14.5], [41.5, 19.5], [24.5, 31.5], [35.5, 31.5],
+           [10.5, 10.5], [8.5, 22.5]],
+  hay: [[5.5, 8.5], [7.5, 26.5]],
+  coins: [[4.5, 5.5], [9.5, 12.5], [6.5, 29.5], [42.5, 30.5], [38.5, 2.5]],
+  baskets: [[24.5, 14], [33.5, 14], [24.5, 19.5], [33.5, 19.5], [15, 26.9]],
+  // --- Día y noche ---
+  lamps: [[22.4, 12.4], [35.6, 12.4], [22.4, 21.6], [35.6, 21.6], [14, 15.4], [41, 15.4], [30.3, 6], [30.3, 27]],
+  baker: [17.5, 26.6],
+  hours: { clockmaker: [8, 20], baker: [6, 14], market: [7, 20] },
+  deliveries: [
+    { house: 0, name: 'la casa de tejado rojo, junto al tendedero', short: 'tejado rojo' },
+    { house: 1, name: 'la casa de tejado marrón, al norte de la plaza', short: 'tejado marrón' },
+    { house: 5, name: 'la casa de tejado verde', short: 'tejado verde' },
+    { house: 7, name: 'la casa grande junto al río', short: 'casa del río' },
+  ],
+  // --- Mercado: tienda y puesto de compra ---
+  shopStall: [26, 13.4],
+  buyStall: [32, 13.4],
+  apples: [[4.5, 19.5], [7.5, 20.5], [5.5, 24.5], [9.5, 27.5], [3.5, 29.5], [8.5, 6.5], [6.5, 3.5], [10.5, 8.5], [2.5, 22.5], [10.5, 24.5]],
+  shop: [
+    { id: 'rod', name: '🎣 Caña de pescar', price: 4, desc: 'Dicen que en el río pican.' },
+    { id: 'basket', name: '🧺 Cesta grande', price: 3, desc: 'Para cargar más fruta.' },
+    { id: 'map', name: '🗺️ Mapa del pueblo', price: 3, desc: 'Para no perderse.' },
+    { id: 'snack', name: '🥪 Bocadillo', price: 2, desc: 'Da energía para correr un buen rato.', use: true },
+    { id: 'suit', name: '🎩 Traje de domingo', price: 8, desc: 'Nadie sospecha de alguien tan elegante.' },
+  ],
+  sell: { apple: 1, fish: 1, bigfish: 3 },
+  clothesline: [17, 11.2],
+  note: [4.5, 14.6],
+  stone: [44.2, 25.5],
+  clockmaker: [34.5, 10.7],
+  plaza: { x: 22, y: 12, w: 14, h: 10 },
+  guards: [
+    [[23, 13], [34.5, 13], [34.5, 20.5], [23, 20.5]],
+    [[28.5, 2.5], [28.5, 31]],
+    [[12, 27.8], [21, 27.8], [21, 30.5], [12, 30.5]],
+  ],
+  villagers: [
+    { home: 0, c: '#c0504d', h: '#6a3a22', k: '#e2cfa4', p: '#3a2f2a', rumor: 'Dicen que el relojero sacó algo brillante del río este invierno.' },
+    { home: 1, c: '#4f8a5f', h: '#2a1d14', k: '#5a4030', p: '#4a3b2c', rumor: 'La panadera deja cestas en la plaza y nunca las cuenta.' },
+    { home: 5, c: '#8a6cbf', h: '#d1903a', p: '#3a3a4a', dress: true, bun: true, rumor: 'Los guardias son unos zoquetes: jamás miran dentro de los arbustos.' },
+    { home: 7, c: '#d0953a', h: '#7a4a2a', k: '#6a4a2a', p: '#3a2f2a', rumor: 'Junto al río hay una piedra con letras. Nadie sabe quién las grabó.' },
+  ],
+  // --- Secretos ---
+  keyHay: 0,
+  abandonedDoor: [41.5, 10.3],
+  hollow: [2, 3],
+  trail: [[9, 11, 9, 15], [3, 11, 9, 11], [3, 4, 3, 11], [2, 4, 2, 4]],
+  catPath: [[21.5, 16.5], [13.5, 16.5], [9.5, 13.5], [6.5, 11.5], [3.5, 8.5], [2.5, 4.6]],
+  watcherSpots: [[12.5, 21.5], [44.2, 12.5], [31.5, 31.8]],
+  secretsTotal: 7,
+};
+
+// ---------- UTILIDADES ----------
+const $ = id => document.getElementById(id);
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const angleTo = (a, b) => Math.atan2(b.y - a.y, b.x - a.x);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, k) => a + (b - a) * k;
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+const P = ([x, y]) => ({ x: x * TILE, y: y * TILE });
+function rng(seed) {
+  return function () {
+    seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function shade(hex, a) {
+  const n = parseInt(hex.slice(1), 16);
+  const f = v => clamp(Math.round(a < 0 ? v * (1 + a) : v + (255 - v) * a), 0, 255);
+  return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`;
+}
+const easeOutBack = k => { const c = 1.7; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); };
+
+// ---------- AYUDAS DE DIBUJO ----------
+function rr(g, x, y, w, h, r) {
+  r = Math.min(r, w / 2, h / 2);
+  g.beginPath(); g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
+}
+function circ(g, x, y, r) { g.beginPath(); g.arc(x, y, Math.max(0.1, r), 0, Math.PI * 2); }
+function ell(g, x, y, rx, ry, rot = 0) { g.beginPath(); g.ellipse(x, y, Math.max(0.1, rx), Math.max(0.1, ry), rot, 0, Math.PI * 2); }
+function fs(g, fill, stroke = OUTL, lw = 1.8) { g.fillStyle = fill; g.fill(); if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw; g.stroke(); } }
+// Sprite pre-dibujado a doble resolución (para que se vea nítido)
+function sprite(w, h, ax, ay, fn) {
+  const k = 2, c = document.createElement('canvas');
+  c.width = w * k; c.height = h * k;
+  const g = c.getContext('2d'); g.scale(k, k); g.translate(ax, ay); g.lineJoin = 'round'; g.lineCap = 'round';
+  fn(g);
+  return { c, w, h, ax, ay };
+}
+function drawSprite(s, x, y, sx = 1, sy = 1, skew = 0) {
+  ctx.save(); ctx.translate(x, y);
+  if (skew) ctx.transform(1, 0, skew, 1, 0, 0);
+  ctx.scale(sx, sy);
+  ctx.drawImage(s.c, -s.ax, -s.ay, s.w, s.h);
+  ctx.restore();
+}
+
+/* =========================================================
+   MAPA
+   ========================================================= */
+let map = [], townMap = null;
+function buildMap() {
+  const r = rng(1920);
+  for (let y = 0; y < ROWS; y++) map.push(new Array(COLS).fill(GRASS));
+  const fill = (x, y, w, h, t) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (map[j] && i >= 0 && i < COLS) map[j][i] = t; };
+  for (let y = 1; y < ROWS - 1; y++) for (let x = 1; x <= 11; x++) if (r() < 0.3) map[y][x] = TREE;
+  fill(1, 16, 46, 2, ROAD);
+  fill(28, 1, 2, 32, ROAD);
+  const pz = ERA.plaza; fill(pz.x, pz.y, pz.w, pz.h, PLAZA);
+  fill(45, 0, 1, ROWS, WATER);
+  fill(45, 16, 1, 2, BRIDGE);
+  ERA.houses.forEach(h => fill(h.x, h.y, h.w, h.h, HOUSE));
+  ERA.decoTrees.forEach(([x, y]) => { map[y][x] = TREE; });
+  for (let x = 0; x < COLS; x++) { map[0][x] = TREE; map[ROWS - 1][x] = TREE; }
+  for (let y = 0; y < ROWS; y++) { map[y][0] = TREE; map[y][COLS - 1] = TREE; }
+  const clear = ([cx, cy], rad) => {
+    for (let y = 1; y < ROWS - 1; y++) for (let x = 1; x < COLS - 1; x++)
+      if (map[y][x] === TREE && Math.hypot(x + 0.5 - cx, y + 0.5 - cy) < rad && !ERA.decoTrees.some(([a, b]) => a === x && b === y)) map[y][x] = GRASS;
+  };
+  clear(ERA.start, 2.6); clear(ERA.note, 1.6);
+  [...ERA.coins, ...ERA.hay, ...ERA.bushes].forEach(p => clear(p, 1.5));
+  ERA.apples.forEach(p => clear(p, 1.1));
+  ERA.trail.forEach(([ax, ay, bx, by]) => { for (let y = ay; y <= by; y++) for (let x = ax; x <= bx; x++) map[y][x] = GRASS; });
+  map[ERA.hollow[1]][ERA.hollow[0]] = TREE;
+}
+function isSolid(tx, ty) {
+  if (tx < 0 || ty < 0 || tx >= COLS || ty >= ROWS) return true;
+  const t = map[ty][tx];
+  return t === HOUSE || t === TREE || t === WATER || t === FURN;
+}
+function blocksSight(x, y) {
+  const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE);
+  if (tx < 0 || ty < 0 || tx >= COLS || ty >= ROWS) return true;
+  const t = map[ty][tx];
+  return t === HOUSE || t === TREE;
+}
+const solidAt = (x, y) => isSolid(Math.floor(x / TILE), Math.floor(y / TILE));
+const collides = (x, y, r) => solidAt(x - r, y - r) || solidAt(x + r, y - r) || solidAt(x - r, y + r) || solidAt(x + r, y + r);
+function moveEnt(e, dx, dy) {
+  if (!collides(e.x + dx, e.y, e.r)) e.x += dx;
+  if (!collides(e.x, e.y + dy, e.r)) e.y += dy;
+}
+function los(ax, ay, bx, by) {
+  const d = Math.hypot(bx - ax, by - ay), n = Math.ceil(d / 10);
+  for (let i = 1; i < n; i++) { const t = i / n; if (blocksSight(ax + (bx - ax) * t, ay + (by - ay) * t)) return false; }
+  return true;
+}
+function findPath(sx, sy, gx, gy) {
+  if (isSolid(gx, gy) || (sx === gx && sy === gy)) return null;
+  const prev = new Int32Array(COLS * ROWS).fill(-1);
+  const start = sy * COLS + sx, goal = gy * COLS + gx;
+  prev[start] = start;
+  const q = [start]; let head = 0;
+  while (head < q.length) {
+    const c = q[head++];
+    if (c === goal) break;
+    const cx = c % COLS, cy = (c / COLS) | 0;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = cx + dx, ny = cy + dy;
+      if (isSolid(nx, ny)) continue;
+      const n = ny * COLS + nx;
+      if (prev[n] !== -1) continue;
+      prev[n] = c; q.push(n);
+    }
+  }
+  if (prev[goal] === -1) return null;
+  const path = [];
+  for (let c = goal; c !== start; c = prev[c]) path.push([c % COLS, (c / COLS) | 0]);
+  return path.reverse();
+}
+
+/* =========================================================
+   ARTE: suelo pre-dibujado, árboles, arbustos, casas
+   ========================================================= */
+const GS = 1.5; // resolución del suelo
+let ground;
+const SPR = {};
+const chimneys = [];
+
+function buildGround() {
+  ground = document.createElement('canvas');
+  ground.width = WW * GS; ground.height = WH * GS;
+  const g = ground.getContext('2d'); g.scale(GS, GS); g.lineCap = 'round'; g.lineJoin = 'round';
+  const r = rng(42);
+  const at = (x, y) => map[clamp(Math.floor(y / TILE), 0, ROWS - 1)][clamp(Math.floor(x / TILE), 0, COLS - 1)];
+  g.fillStyle = '#8cc46a'; g.fillRect(0, 0, WW, WH);
+  for (let i = 0; i < 340; i++) { g.globalAlpha = 0.13; ell(g, r() * WW, r() * WH, 20 + r() * 55, 12 + r() * 30, r() * 3); g.fillStyle = r() < 0.5 ? '#6ea650' : '#a9d981'; g.fill(); }
+  g.globalAlpha = 0.2; g.fillStyle = '#4e7f3a';
+  for (let i = 0; i < 140; i++) { ell(g, 20 + r() * 460, 20 + r() * (WH - 40), 30 + r() * 40, 20 + r() * 30, r() * 3); g.fill(); }
+  g.globalAlpha = 1;
+  // sendero gastado (muy sutil)
+  g.fillStyle = 'rgba(170,140,90,.22)';
+  ERA.trail.forEach(([ax, ay, bx, by]) => { for (let y = ay; y <= by; y++) for (let x = ax; x <= bx; x++) { ell(g, (x + .5) * TILE + (r() - .5) * 8, (y + .5) * TILE + (r() - .5) * 8, 13, 10, r() * 3); g.fill(); } });
+  // briznas y flores
+  g.strokeStyle = '#6a9e4c'; g.lineWidth = 1.6;
+  for (let i = 0; i < 1500; i++) { const x = r() * WW, y = r() * WH; const t = at(x, y); if (t !== GRASS && t !== TREE) continue; g.beginPath(); g.moveTo(x - 3, y - 4); g.lineTo(x, y); g.lineTo(x + 3, y - 5); g.stroke(); }
+  const fc = ['#ffffff', '#ffe066', '#ff9ec4', '#c9a7ff'];
+  for (let i = 0; i < 170; i++) {
+    const x = r() * WW, y = r() * WH; if (at(x, y) !== GRASS) continue;
+    const col = fc[Math.floor(r() * 4)];
+    for (let k = 0; k < 3; k++) { circ(g, x + (r() - .5) * 14, y + (r() - .5) * 9, 2.3); g.fillStyle = col; g.fill(); }
+  }
+  // agua
+  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (map[y][x] === WATER || map[y][x] === BRIDGE) {
+    g.fillStyle = '#5ea7d6'; g.fillRect(x * TILE, y * TILE, TILE, TILE);
+    g.fillStyle = '#4b8db9'; g.fillRect(x * TILE, y * TILE, 5, TILE); g.fillRect(x * TILE + TILE - 5, y * TILE, 5, TILE);
+    g.fillStyle = '#8a7350'; g.fillRect(x * TILE - 2, y * TILE, 3, TILE); g.fillRect(x * TILE + TILE - 1, y * TILE, 3, TILE);
+  }
+  // caminos: borde y relleno
+  const roads = []; for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (map[y][x] === ROAD) roads.push([x * TILE, y * TILE]);
+  g.fillStyle = '#b8986a'; roads.forEach(([x, y]) => { rr(g, x - 4, y - 4, TILE + 8, TILE + 8, 12); g.fill(); });
+  g.fillStyle = '#dcc392'; roads.forEach(([x, y]) => g.fillRect(x, y, TILE, TILE));
+  roads.forEach(([x, y]) => { for (let k = 0; k < 3; k++) { ell(g, x + r() * TILE, y + r() * TILE, 2 + r() * 2.5, 1.5 + r() * 1.5); g.fillStyle = r() < 0.5 ? '#c4a777' : '#e8d4a8'; g.fill(); } });
+  // plaza empedrada
+  const pz = ERA.plaza, px0 = pz.x * TILE, py0 = pz.y * TILE, pw = pz.w * TILE, ph = pz.h * TILE;
+  rr(g, px0 - 6, py0 - 6, pw + 12, ph + 12, 16); g.fillStyle = '#a3977f'; g.fill();
+  g.save(); rr(g, px0, py0, pw, ph, 12); g.clip();
+  g.fillStyle = '#b8aa90'; g.fillRect(px0, py0, pw, ph);
+  const tones = ['#d3c6ac', '#dcd0b8', '#c9bb9f', '#d8cab0'];
+  for (let y = py0, row = 0; y < py0 + ph; y += 16, row++) for (let x = px0 - (row % 2) * 13; x < px0 + pw; x += 26) {
+    rr(g, x + 1.5, y + 1.5, 23, 13, 5); g.fillStyle = tones[Math.floor(r() * 4)]; g.fill();
+  }
+  g.restore();
+  // fuente decorativa en el centro de la plaza
+  const fx = px0 + pw / 2, fy = py0 + ph / 2;
+  ell(g, fx, fy, 30, 20); fs(g, '#9aa3ad'); ell(g, fx, fy - 2, 24, 15); g.fillStyle = '#6fb6e0'; g.fill();
+  ell(g, fx - 6, fy - 6, 8, 3); g.fillStyle = 'rgba(255,255,255,.6)'; g.fill();
+  // puente
+  for (let y = 16; y <= 17; y++) {
+    const x = 45 * TILE; g.fillStyle = '#a9733f'; g.fillRect(x - 3, y * TILE, TILE + 6, TILE);
+    g.strokeStyle = '#6e4626'; g.lineWidth = 1.5; for (let k = 0; k < TILE; k += 8) { g.beginPath(); g.moveTo(x - 3, y * TILE + k); g.lineTo(x + TILE + 3, y * TILE + k); g.stroke(); }
+  }
+  g.fillStyle = '#7a4f2a'; g.fillRect(45 * TILE - 5, 16 * TILE - 3, TILE + 10, 5); g.fillRect(45 * TILE - 5, 18 * TILE - 2, TILE + 10, 5);
+  // sombras de árboles y casas
+  g.fillStyle = 'rgba(30,50,20,.2)';
+  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (map[y][x] === TREE) { ell(g, x * TILE + 28, y * TILE + 34, 30, 13); g.fill(); }
+  g.fillStyle = 'rgba(0,0,0,.15)';
+  ERA.houses.forEach(h => { rr(g, h.x * TILE + 12, h.y * TILE + 4, h.w * TILE, h.h * TILE + 12, 14); g.fill(); });
+}
+
+function treeSprite(pal, seed) {
+  return sprite(96, 110, 48, 102, g => {
+    rr(g, -7, -36, 14, 37, 5); fs(g, '#7a5232');
+    g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(1, -34, 5, 33);
+    const C = [[0, -66, 27], [-21, -52, 19], [21, -52, 19], [0, -44, 21], [-11, -79, 15], [12, -77, 16]];
+    C.forEach(([x, y, r]) => { circ(g, x, y + 2, r + 2.6); g.fillStyle = pal[2]; g.fill(); });
+    C.forEach(([x, y, r]) => { circ(g, x, y, r); g.fillStyle = pal[1]; g.fill(); });
+    g.globalAlpha = 0.6; C.forEach(([x, y, r]) => { circ(g, x - r * 0.25, y - r * 0.32, r * 0.58); g.fillStyle = pal[0]; g.fill(); }); g.globalAlpha = 1;
+    const r = rng(seed); g.fillStyle = pal[0];
+    for (let i = 0; i < 12; i++) { ell(g, -26 + r() * 52, -92 + r() * 52, 3.2, 1.8, r() * 3); g.fill(); }
+  });
+}
+function bushSprite() {
+  return sprite(76, 60, 38, 50, g => {
+    const C = [[-14, -16, 15], [14, -16, 15], [0, -27, 17], [0, -14, 17]];
+    C.forEach(([x, y, r]) => { circ(g, x, y + 2, r + 2.5); g.fillStyle = '#2f6a30'; g.fill(); });
+    C.forEach(([x, y, r]) => { circ(g, x, y, r); g.fillStyle = '#4f9d48'; g.fill(); });
+    g.globalAlpha = 0.55; C.forEach(([x, y, r]) => { circ(g, x - r * 0.25, y - r * 0.35, r * 0.55); g.fillStyle = '#7cc46a'; g.fill(); }); g.globalAlpha = 1;
+    [[-16, -20], [8, -30], [17, -12], [-4, -10], [2, -22]].forEach(([x, y]) => { circ(g, x, y, 2.6); fs(g, '#d6453a', null); circ(g, x - .8, y - .8, .8); g.fillStyle = '#fff'; g.fill(); });
+  });
+}
+function haySprite() {
+  return sprite(80, 64, 40, 54, g => {
+    ell(g, 0, -20, 31, 23); fs(g, '#e6c25a', OUTL, 2);
+    g.strokeStyle = '#c49a34'; g.lineWidth = 1.4;
+    const r = rng(5); for (let i = 0; i < 18; i++) { const x = -24 + r() * 48, y = -34 + r() * 26; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 4, y + 5, x + 2, y + 10); g.stroke(); }
+    ell(g, -9, -31, 12, 6); g.fillStyle = 'rgba(255,240,170,.6)'; g.fill();
+    g.strokeStyle = '#d9b44a'; g.lineWidth = 2; g.beginPath(); g.moveTo(-3, -42); g.lineTo(-6, -50); g.moveTo(1, -43); g.lineTo(2, -51); g.moveTo(4, -42); g.lineTo(8, -48); g.stroke();
+  });
+}
+function houseGeom(h) {
+  const w = h.w * TILE, hh = h.h * TILE, wallH = 48, wallTop = hh - wallH, rTop = -34, rBot = wallTop + 8, rh = rBot - rTop;
+  return { w, hh, wallH, wallTop, rTop, rBot, rh, ridge: rTop + rh * 0.42, doorX: w / 2 - 12, doorY: wallTop + wallH - 37 };
+}
+function houseSprite(h) {
+  const G = houseGeom(h), { w, hh, wallH, wallTop, rTop, rBot, rh, ridge, doorX, doorY } = G;
+  const R = h.roof, ab = h.abandoned;
+  return sprite(w + 30, hh + 66, 15, 58, g => {
+    // fachada
+    rr(g, 4, wallTop, w - 8, wallH, 7); fs(g, ab ? '#b8ad9e' : (h.wall || '#f1e4c8'), OUTL, 2.2);
+    g.fillStyle = 'rgba(0,0,0,.1)'; g.fillRect(6, wallTop + wallH - 10, w - 12, 8);
+    // puerta en arco
+    g.beginPath(); g.moveTo(doorX, doorY + 34); g.lineTo(doorX, doorY + 12); g.arc(doorX + 12, doorY + 12, 12, Math.PI, 0); g.lineTo(doorX + 24, doorY + 34); g.closePath();
+    fs(g, ab ? '#6e5a48' : '#8a5a33', OUTL, 2);
+    g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 1.2;
+    for (let k = 6; k < 24; k += 6) { g.beginPath(); g.moveTo(doorX + k, doorY + 4); g.lineTo(doorX + k, doorY + 33); g.stroke(); }
+    circ(g, doorX + 18, doorY + 21, 1.8); fs(g, '#f2c230', null);
+    if (ab) {
+      rr(g, doorX - 3, doorY + 10, 30, 5, 2); g.save(); g.translate(doorX + 12, doorY + 22); g.rotate(-0.35); rr(g, -16, -2.5, 32, 5, 2); fs(g, '#b08050'); g.restore(); fs(g, '#b08050');
+      rr(g, doorX + 15, doorY + 18, 7, 7, 2); fs(g, '#8d8f99');
+    }
+    // ventanas
+    for (const wx of [16, w - 16 - 26]) {
+      if (Math.abs(wx + 13 - w / 2) < 34) continue;
+      const wy = wallTop + 9;
+      if (!ab) { rr(g, wx - 7, wy - 1, 7, 24, 2); fs(g, '#5f8f5a'); rr(g, wx + 26, wy - 1, 7, 24, 2); fs(g, '#5f8f5a'); }
+      rr(g, wx, wy, 26, 22, 5); fs(g, '#fbf6ea', OUTL, 2);
+      rr(g, wx + 3, wy + 3, 20, 16, 3); g.fillStyle = ab ? '#3a3a42' : '#9fd3ec'; g.fill();
+      if (!ab) {
+        g.beginPath(); g.moveTo(wx + 6, wy + 16); g.lineTo(wx + 13, wy + 5); g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 2; g.stroke();
+        g.strokeStyle = '#fbf6ea'; g.lineWidth = 2; g.beginPath(); g.moveTo(wx + 13, wy + 3); g.lineTo(wx + 13, wy + 19); g.moveTo(wx + 3, wy + 11); g.lineTo(wx + 23, wy + 11); g.stroke();
+        rr(g, wx - 3, wy + 21, 32, 6, 2); fs(g, '#8a5a33');
+        ['#ff6b8a', '#ffd34d', '#ff9a3c', '#c48bff'].forEach((c, i) => { circ(g, wx + 2 + i * 7.5, wy + 20, 3); fs(g, c, null); });
+      } else {
+        for (const a of [0.5, -0.45]) { g.save(); g.translate(wx + 13, wy + 11); g.rotate(a); rr(g, -16, -2.5, 32, 5, 2); fs(g, '#a07448'); g.restore(); }
+      }
+    }
+    // tejado
+    rr(g, -9, rTop, w + 18, rh, 13); g.fillStyle = R; g.fill();
+    g.save(); rr(g, -9, rTop, w + 18, rh, 13); g.clip();
+    g.fillStyle = shade(R, 0.18); g.fillRect(-9, rTop, w + 18, ridge - rTop);
+    g.strokeStyle = shade(R, -0.22); g.lineWidth = 1.6;
+    for (let yy = ridge + 11; yy < rBot + 4; yy += 11) for (let xx = -9; xx < w + 9; xx += 14) { g.beginPath(); g.arc(xx + 7, yy, 7, 0, Math.PI); g.stroke(); }
+    g.strokeStyle = shade(R, 0.04);
+    for (let yy = rTop + 9; yy < ridge; yy += 10) { g.beginPath(); g.moveTo(-9, yy); g.lineTo(w + 9, yy); g.stroke(); }
+    if (ab) {
+      const r = rng(77);
+      for (let k = 0; k < 5; k++) { ell(g, 15 + r() * (w - 30), rTop + 15 + r() * (rh - 40), 6 + r() * 6, 4 + r() * 3); fs(g, '#2a2420', shade(R, -0.35), 2); }
+      g.globalAlpha = 0.35; for (let k = 0; k < 6; k++) { ell(g, r() * w, rTop + r() * rh, 10, 6); g.fillStyle = '#5a7a3a'; g.fill(); } g.globalAlpha = 1;
+    }
+    g.restore();
+    g.strokeStyle = shade(R, -0.38); g.lineWidth = 5; g.beginPath(); g.moveTo(-3, ridge); g.lineTo(w + 3, ridge); g.stroke();
+    g.strokeStyle = shade(R, 0.35); g.lineWidth = 2; g.beginPath(); g.moveTo(0, ridge - 2.5); g.lineTo(w, ridge - 2.5); g.stroke();
+    rr(g, -9, rTop, w + 18, rh, 13); g.strokeStyle = OUTL; g.lineWidth = 2.4; g.stroke();
+    g.fillStyle = 'rgba(0,0,0,.15)'; g.fillRect(5, rBot, w - 10, 6);
+    // chimenea
+    if (!h.sign && !ab) {
+      const cx = w * 0.7;
+      rr(g, cx, rTop - 14, 18, 30, 3); fs(g, '#b5654a');
+      g.strokeStyle = 'rgba(0,0,0,.2)'; g.lineWidth = 1; for (let yy = rTop - 8; yy < rTop + 14; yy += 6) { g.beginPath(); g.moveTo(cx + 1, yy); g.lineTo(cx + 17, yy); g.stroke(); }
+      rr(g, cx - 3, rTop - 19, 24, 7, 2); fs(g, '#7d4636');
+    }
+    // letrero
+    if (h.sign) {
+      g.font = 'bold 13px "Trebuchet MS", sans-serif'; g.textAlign = 'center';
+      const tw = g.measureText(h.sign).width, sy = rBot - 30;
+      rr(g, w / 2 - tw / 2 - 11, sy, tw + 22, 24, 7); fs(g, '#7a4f2a');
+      rr(g, w / 2 - tw / 2 - 7, sy + 3, tw + 14, 18, 5); g.fillStyle = '#f6ead0'; g.fill();
+      g.fillStyle = '#3a2414'; g.fillText(h.sign, w / 2, sy + 17);
+    }
+    if (h.clock) { circ(g, w / 2, ridge + 30, 19); fs(g, '#d9b44a', OUTL, 2.2); circ(g, w / 2, ridge + 30, 15); fs(g, '#fbf3dc', null); }
+  });
+}
+function buildArt() {
+  SPR.trees = [
+    treeSprite(['#7cc864', '#4f9a47', '#2f5f2e'], 1),
+    treeSprite(['#8fd06e', '#5aa64e', '#356a33'], 2),
+    treeSprite(['#f2b55a', '#d9833a', '#8a4a22'], 3),
+  ];
+  SPR.bush = bushSprite();
+  SPR.hay = haySprite();
+  SPR.houses = ERA.houses.map(houseSprite);
+  ERA.houses.forEach(h => { if (!h.sign && !h.abandoned) { const G = houseGeom(h); chimneys.push({ x: h.x * TILE + G.w * 0.7 + 9, y: h.y * TILE + G.rTop - 20 }); } });
+}
+
+/* =========================================================
+   PERSONAJES (vectoriales y animados)
+   ========================================================= */
+const LOOKS = {
+  modern: { skin: '#f2c7a0', hair: '#5a3420', top: '#22c4e6', acc: '#ff5fa8', pants: '#2f4f8f', shoes: '#ff5fa8', phones: true, hoodie: true },
+  disguised: { skin: '#f2c7a0', hair: '#5a3420', top: '#7a5a40', acc: '#efe6d0', pants: '#4a3b2c', shoes: '#ff5fa8', hat: 'cap', hatCol: '#5a4632', vest: true },
+  guard: { skin: '#e8b98f', hair: '#3a2a1a', top: '#2f4677', acc: '#d8b23a', pants: '#1f2c4d', shoes: '#1a1a1a', hat: 'helmet', hatCol: '#22305a', uniform: true, mustache: true },
+  clockmaker: { skin: '#ebbe98', hair: '#e8e8e8', top: '#5e4b70', acc: '#efe6d0', pants: '#3a3a4a', shoes: '#3a2a1a', apron: true, glasses: true, bald: true },
+  hood: { hood: true, hair: '#2a2533', top: '#2a2533', pants: '#1a1820', shoes: '#111' },
+  suit: { skin: '#f2c7a0', hair: '#5a3420', top: '#33343f', acc: '#f4f0e6', pants: '#2a2b33', shoes: '#ff5fa8', hat: 'cap', hatCol: '#1e1f26', vest: true },
+  shopkeeper: { skin: '#e2b088', hair: '#4a3020', top: '#6a8a5a', acc: '#efe6d0', pants: '#3a3a4a', shoes: '#3a2a1a', hat: 'cap', hatCol: '#8a3a2a', apron: true, mustache: true },
+  fruitseller: { skin: '#d9a77c', hair: '#2a1d14', top: '#c0504d', acc: '#efe6d0', pants: '#3a2f2a', shoes: '#3a2a1a', apron: true, dress: true, bun: true },
+  baker: { skin: '#f0c39a', hair: '#8a4a2a', top: '#f3ecd8', acc: '#e3a853', pants: '#6a5a4a', shoes: '#3a2a1a', hat: 'chef', hatCol: '#ffffff', apron: true, dress: true },
+};
+ERA.villagers.forEach((v, i) => {
+  LOOKS['v' + i] = { skin: i % 2 ? '#d9a77c' : '#f2c7a0', hair: v.h, top: v.c, acc: shade(v.c, 0.5), pants: v.p, shoes: '#3a2a1a', hat: v.k ? 'cap' : null, hatCol: v.k, dress: v.dress, bun: v.bun };
+});
+
+function drawPerson(e, L, alpha = 1) {
+  const moving = e.step !== e._ls; e._ls = e.step;
+  e._walk = clamp((e._walk || 0) + (moving ? 0.25 : -0.2), 0, 1);
+  const running = e === player && player.running && moving;
+  const w = e._walk, ph = e.step * (running ? 0.085 : 0.1);       // pasos más largos y pausados
+  const fx = Math.cos(e.dir), fy = Math.sin(e.dir), back = fy < -0.5;
+  const hopK = e.hop > 0 ? Math.sin((1 - e.hop / 0.35) * Math.PI) : 0;
+  // balanceo suave (curva redondeada, sin "rebote" seco en cada paso)
+  const bob = -Math.pow(Math.sin(ph), 2) * (running ? 2.2 : 1.1) * w - hopK * 14;
+  const sway = Math.sin(ph) * (running ? 0.03 : 0.045) * w;
+  const breathe = Math.sin(time * 2.4 + (e.seed || 0)) * 0.018;
+  const landK = e.land > 0 ? Math.sin(e.land / 0.22 * Math.PI) : 0;
+  const sneakK = e === player && player.sneaking ? 0.08 : 0;
+  const sy = 1 + breathe - 0.012 * Math.cos(ph * 2) * w + hopK * 0.1 - landK * 0.12 - sneakK;
+  const sx = 1 - breathe * 0.5 + 0.01 * Math.cos(ph * 2) * w - hopK * 0.06 + landK * 0.1 + sneakK * 0.6;
+  const shake = e.shake > 0 ? Math.sin(time * 70) * 2.5 : 0;
+  const talking = bubbles.some(b => b.ent === e);
+
+  ctx.save(); ctx.globalAlpha = alpha; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  ctx.translate(e.x + shake, e.y + 8);
+  ctx.scale(CH, CH);
+  ell(ctx, 0, 0, 13 * (1 - hopK * 0.35), 5 * (1 - hopK * 0.35)); ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.fill();
+  ctx.translate(0, bob);
+  ctx.rotate((e === player ? (player.lean || 0) : (running ? fx * 0.12 : 0)) + sway);
+  ctx.scale(sx, sy);
+
+  // Piernas: zancada adelante/atrás, levantando poco el pie
+  const side = Math.abs(fx) > 0.6;
+  [[-4.5, 0], [4.5, Math.PI]].forEach(([lx, o]) => {
+    const s = Math.sin(ph + o);
+    const lift = Math.max(0, Math.cos(ph + o)) * (running ? 3 : 1.8) * w, off = side ? fx * s * (running ? 6 : 5) * w : 0;
+    rr(ctx, lx - 3.5 + off, -18, 7, 16 - lift, 3); fs(ctx, L.pants);
+    ell(ctx, lx + off + fx * 1.5, -2.5 - lift, 4.8, 3.2); fs(ctx, L.shoes);
+  });
+  if (L.dress) { ctx.beginPath(); ctx.moveTo(-10, -31); ctx.lineTo(10, -31); ctx.lineTo(15, -9); ctx.quadraticCurveTo(0, -5, -15, -9); ctx.closePath(); fs(ctx, L.top); }
+
+  // Brazos
+  const arm = (sd) => {
+    let a = Math.PI / 2 + sd * Math.sin(ph) * 0.6 * w;
+    if (running) a += sd * 0.5;
+    if (sd === 1 && e.reach > 0) a = -0.15;
+    if (sd === 1 && e.raise > 0) a = -Math.PI / 2 + 0.35 + Math.sin(time * 18) * 0.15;
+    const sxp = sd * 11, syp = -29, hx = sxp + Math.cos(a) * 11, hy = syp + Math.sin(a) * 11;
+    ctx.strokeStyle = OUTL; ctx.lineWidth = 7.6; ctx.beginPath(); ctx.moveTo(sxp, syp); ctx.lineTo(hx, hy); ctx.stroke();
+    ctx.strokeStyle = L.top; ctx.lineWidth = 4.6; ctx.stroke();
+    circ(ctx, hx, hy, 3.3); fs(ctx, L.skin || '#1a1720', OUTL, 1.4);
+  };
+  if (back) { arm(-1); arm(1); }
+
+  // Cuerpo
+  rr(ctx, -11, -35, 22, 22, 9); fs(ctx, L.top);
+  if (!back) {
+    if (L.hoodie) { rr(ctx, -6, -23, 12, 6, 3); ctx.fillStyle = shade(L.top, -0.15); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(-3, -33); ctx.lineTo(-3, -27); ctx.moveTo(3, -33); ctx.lineTo(3, -27); ctx.stroke(); }
+    if (L.vest) { rr(ctx, -4, -35, 8, 21, 2); ctx.fillStyle = L.acc; ctx.fill(); [-30, -25, -20].forEach(y => { circ(ctx, 0, y, 0.9); ctx.fillStyle = '#3a2a1a'; ctx.fill(); }); }
+    if (L.uniform) { [-31, -26, -21].forEach(y => { circ(ctx, 0, y, 1.3); ctx.fillStyle = L.acc; ctx.fill(); }); ctx.fillStyle = '#2a1d14'; ctx.fillRect(-11, -17, 22, 3); ctx.fillStyle = L.acc; ctx.fillRect(-2, -17.5, 4, 4); }
+    if (L.apron) { rr(ctx, -8, -29, 16, 18, 4); fs(ctx, '#f3ecd8', OUTL, 1.2); }
+    if (!L.hoodie && !L.vest && !L.uniform && !L.apron && !L.hood) { ell(ctx, 0, -34, 6, 2.6); ctx.fillStyle = L.acc; ctx.fill(); }
+  }
+  if (!back) { arm(-1); arm(1); }
+
+  // Cabeza
+  const hy = -48;
+  if (L.hood) {
+    circ(ctx, 0, hy - 1, 15.5); fs(ctx, L.hair);
+    if (!back) {
+      ell(ctx, fx * 3, hy + 1.5, 9.5, 9); ctx.fillStyle = '#0e0c12'; ctx.fill();
+      [-1, 1].forEach(s => { ell(ctx, fx * 4 + s * 3.6, hy + 1, 1.8, 1.4); ctx.fillStyle = '#f7e45a'; ctx.fill(); });
+    }
+    ctx.restore(); return;
+  }
+  circ(ctx, 0, hy - 1, 13.8); fs(ctx, L.bald ? L.skin : L.hair);
+  if (L.bun) { circ(ctx, 0, hy - 15, 5.5); fs(ctx, L.hair); }
+  if (!back) {
+    circ(ctx, fx * 2, hy + 1.6, 12); ctx.fillStyle = L.skin; ctx.fill();
+    if (L.bald) { ell(ctx, -11, hy + 1, 3.5, 6); fs(ctx, L.hair, null); ell(ctx, 11, hy + 1, 3.5, 6); fs(ctx, L.hair, null); }
+    const blink = ((time + (e.seed || 0)) % 3.4) < 0.13;
+    [-1, 1].forEach(s => {
+      const ex = fx * 4 + s * 4.4, ey = hy + 1 + Math.max(0, fy) * 1.2;
+      ell(ctx, ex, ey, 2.1, blink ? 0.35 : 2.8); ctx.fillStyle = '#2a1d14'; ctx.fill();
+      if (!blink) { circ(ctx, ex + 0.7, ey - 1, 0.8); ctx.fillStyle = '#fff'; ctx.fill(); }
+      ell(ctx, fx * 4 + s * 7.5, hy + 6, 2.6, 1.6); ctx.fillStyle = 'rgba(255,110,110,.33)'; ctx.fill();
+    });
+    if (L.glasses) { ctx.strokeStyle = '#3a3a3a'; ctx.lineWidth = 1.1; [-1, 1].forEach(s => { circ(ctx, fx * 4 + s * 4.4, hy + 1, 3.6); ctx.stroke(); }); }
+    if (L.mustache) { [-1, 1].forEach(s => { ell(ctx, fx * 4 + s * 2.6, hy + 5.6, 3, 1.5, s * 0.25); ctx.fillStyle = L.hair; ctx.fill(); }); }
+    if (talking) { ell(ctx, fx * 4, hy + 8, 2.2, 0.8 + Math.abs(Math.sin(time * 16)) * 2); ctx.fillStyle = '#7a2a2a'; ctx.fill(); }
+    else if (!L.mustache) { ctx.beginPath(); ctx.arc(fx * 4, hy + 6, 2.6, 0.25, Math.PI - 0.25); ctx.strokeStyle = '#5a2a1a'; ctx.lineWidth = 1.2; ctx.stroke(); }
+  }
+  if (L.hat === 'cap') {
+    ell(ctx, 0, hy - 8, 14, 7.5); fs(ctx, L.hatCol);
+    if (!back) { ell(ctx, fx * 6, hy - 4 + Math.max(0, fy) * 2, 9, 3.4); fs(ctx, shade(L.hatCol, -0.2)); }
+  } else if (L.hat === 'helmet') {
+    ell(ctx, 0, hy - 12, 12, 13); fs(ctx, L.hatCol);
+    ell(ctx, 0, hy - 3, 14.5, 4); fs(ctx, shade(L.hatCol, -0.25));
+    circ(ctx, 0, hy - 25, 2.4); fs(ctx, '#d8b23a');
+    if (!back) { circ(ctx, fx * 3, hy - 12, 3.2); fs(ctx, '#f2c230', OUTL, 1.2); }
+  }
+  if (L.hat === 'chef') {
+    rr(ctx, -10, hy - 13, 20, 7, 2); fs(ctx, L.hatCol);
+    [[-7, -19, 7], [7, -19, 7], [0, -23, 8.5]].forEach(([x, y, r]) => { circ(ctx, x, hy + y, r); fs(ctx, L.hatCol); });
+  }
+  if (L.phones) {
+    ctx.beginPath(); ctx.arc(0, hy - 1, 14.6, Math.PI * 1.08, Math.PI * 1.92); ctx.strokeStyle = '#2a2a2a'; ctx.lineWidth = 2.6; ctx.stroke();
+    [-1, 1].forEach(s => { rr(ctx, s * 13.8 - 3, hy - 3, 6, 9, 3); fs(ctx, L.acc, OUTL, 1.3); });
+  }
+  // Emoticono
+  if (e.emote) {
+    const k = clamp((e.emote.max - e.emote.t) / 0.2, 0, 1), sc = easeOutBack(k);
+    ctx.save(); ctx.translate(0, -80); ctx.scale(sc / sy, sc / sx);
+    circ(ctx, 0, 0, 10); fs(ctx, '#fffaf0', OUTL, 1.6);
+    ctx.font = 'bold 15px "Trebuchet MS", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = e.emote.ch === '!' ? '#e03a2a' : '#3a2a1a'; ctx.fillText(e.emote.ch, 0, 1);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+function drawCat(c) {
+  const moving = c.step !== c._ls; c._ls = c.step; const ph = c.step * 0.35;
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.translate(c.x, c.y + 6); ctx.scale(CH * 0.85, CH * 0.85);
+  ell(ctx, 0, 0, 13, 4); ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.fill();
+  if (Math.cos(c.dir) < 0) ctx.scale(-1, 1);
+  ctx.translate(0, moving ? -Math.abs(Math.sin(ph)) * 2 : 0);
+  const sw = Math.sin(time * 3);
+  ctx.strokeStyle = '#15141a'; ctx.lineWidth = 3.6; ctx.beginPath(); ctx.moveTo(-10, -8); ctx.quadraticCurveTo(-21, -12 + sw * 5, -17 + sw * 4, -25); ctx.stroke();
+  ctx.lineWidth = 3;
+  [-7, -3, 4, 8].forEach((lx, i) => { const l = moving ? Math.sin(ph + i * 1.6) * 2.5 : 0; ctx.beginPath(); ctx.moveTo(lx, -6); ctx.lineTo(lx + l, 0); ctx.stroke(); });
+  ell(ctx, 0, -9, 12, 7); fs(ctx, '#1d1c24', '#0c0b10', 1.5);
+  circ(ctx, 11, -16, 7); fs(ctx, '#1d1c24', '#0c0b10', 1.5);
+  ctx.fillStyle = '#1d1c24'; ctx.beginPath(); ctx.moveTo(6, -20); ctx.lineTo(7, -28); ctx.lineTo(11, -22); ctx.moveTo(12, -22); ctx.lineTo(16, -28); ctx.lineTo(17, -19); ctx.fill();
+  const blink = ((time + 1.3) % 2.8) < 0.12;
+  [12, 15.5].forEach(x => { ell(ctx, x, -17, 1.4, blink ? 0.3 : 2); ctx.fillStyle = '#f2e04d'; ctx.fill(); });
+  ctx.restore();
+}
+
+/* =========================================================
+   PARTÍCULAS
+   ========================================================= */
+const parts = [];
+function emit(type, x, y, o = {}) {
+  const life = o.life || 1;
+  parts.push({ type, x, y, sx: x, sy: y, vx: o.vx || 0, vy: o.vy || 0, life, max: life, size: o.size || 4, col: o.col || '#fff', rot: Math.random() * 6, vr: (Math.random() - 0.5) * 8 });
+}
+function puff(x, y, n = 10, col = '#ffffff') {
+  for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, s = 30 + Math.random() * 50; emit('puff', x + Math.cos(a) * 8, y + Math.sin(a) * 6, { vx: Math.cos(a) * s, vy: Math.sin(a) * s * 0.6 - 15, life: 0.5 + Math.random() * 0.4, size: 6 + Math.random() * 6, col }); }
+}
+function leaves(x, y, n = 6, col = '#5aa64e') {
+  for (let i = 0; i < n; i++) emit('leaf', x + (Math.random() - .5) * 30, y - 10 - Math.random() * 20, { vx: (Math.random() - .5) * 70, vy: -40 - Math.random() * 40, life: 0.9 + Math.random() * 0.5, size: 3 + Math.random() * 2, col });
+}
+function sparkles(x, y, n = 5) {
+  for (let i = 0; i < n; i++) { const a = Math.random() * 6.28; emit('spark', x, y, { vx: Math.cos(a) * 60, vy: Math.sin(a) * 60 - 30, life: 0.5 + Math.random() * 0.3, size: 4 }); }
+}
+function flyCoins(x, y, n) { for (let i = 0; i < n; i++) emit('fly', x, y, { life: 0.45 + i * 0.12 }); }
+function updateParts(dt) {
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const p = parts[i]; p.life -= dt;
+    if (p.life <= 0) { parts.splice(i, 1); continue; }
+    if (p.type === 'fly') {
+      const k = 1 - p.life / p.max;
+      p.x = lerp(p.sx, player.x, k); p.y = lerp(p.sy, player.y - 30, k) - Math.sin(k * Math.PI) * 60;
+      continue;
+    }
+    p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
+    if (p.type === 'leaf') { p.vy += 120 * dt; p.vx *= 0.97; }
+    else if (p.type === 'puff' || p.type === 'dust') { p.vx *= 0.92; p.vy *= 0.92; }
+    else if (p.type === 'smoke') { p.vx += Math.sin(time + p.sy) * 4 * dt; }
+    else if (p.type === 'spark') { p.vy += 80 * dt; }
+  }
+}
+function drawParts() {
+  for (const p of parts) {
+    const a = p.life / p.max;
+    ctx.save(); ctx.globalAlpha = Math.min(1, a * 1.4);
+    if (p.type === 'puff') { circ(ctx, p.x, p.y, p.size * (1.6 - a * 0.6)); ctx.fillStyle = p.col; ctx.fill(); }
+    else if (p.type === 'dust') { ctx.globalAlpha = a * 0.5; circ(ctx, p.x, p.y, p.size * (1.5 - a * 0.5)); ctx.fillStyle = '#d8c7a0'; ctx.fill(); }
+    else if (p.type === 'smoke') { ctx.globalAlpha = a * 0.45; circ(ctx, p.x, p.y, p.size * (2.2 - a * 1.2)); ctx.fillStyle = '#e8e4de'; ctx.fill(); }
+    else if (p.type === 'leaf') { ell(ctx, p.x, p.y, p.size, p.size * 0.55, p.rot); ctx.fillStyle = p.col; ctx.fill(); }
+    else if (p.type === 'spark') {
+      ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillStyle = '#fff3a0';
+      ctx.beginPath(); for (let i = 0; i < 8; i++) { const r = i % 2 ? p.size * 0.35 : p.size; ctx.lineTo(Math.cos(i * Math.PI / 4) * r, Math.sin(i * Math.PI / 4) * r); } ctx.fill();
+    } else if (p.type === 'fly') { ell(ctx, p.x, p.y, 6, 6); fs(ctx, '#f2c230', '#a07810', 1.5); }
+    ctx.restore();
+  }
+}
+
+/* =========================================================
+   ESTADO DEL JUEGO
+   ========================================================= */
+let state = 'intro';
+let player, guards, villagers, baskets, coins, bushes, clockmaker, line, note, stone;
+let pieces = 0, bought = false, time = 0, camShake = 0;
+const bubbles = [];
+let diary = [];
+let secrets, hasKey, houseOpen, hollowDone, cat, watcher, door;
+let smokeT = 0;
+
+// ---------- RELOJ DEL JUEGO (día y noche) ----------
+const DAY_SECONDS = 480;              // un día completo dura 8 minutos reales
+let hour = 9, day = 1, baker, job, flags;
+let shopkeeper, fruitseller, apples, fishing;
+
+// ---------- INTERIORES ----------
+// Cada sala es una cuadrícula: # pared · P puerta lateral (pared) · D puerta · . suelo · cualquier otra letra = mueble
+const ROOMS = {
+  bakery: {
+    house: 4, ox: 2, oy: 2, hoursKey: 'baker', npcKey: 'baker', look: 'baker',
+    grid: [
+      '############',
+      '#SSSS..OO..#',
+      '#..........#',
+      '#CCCCCCC...#',
+      '#..........#',
+      'P..........#',
+      '#..........#',
+      '#..........#',
+      '#####DD#####',
+    ],
+    hides: [[1.5, 7.4, 'sack'], [2.7, 7.5, 'sack'], [9.8, 7.4, 'sack']],
+    front: [4.5, 2.5], back: [8, 2.4], frontTime: [5, 9], backTime: [3.5, 6], spawn: [6, 7.6], talkAt: [4.5, 4.05],
+    backLines: ['¡Uy, el pan!', 'A ver ese horno...', 'Que no se me queme...'],
+    busy: '¡Un momentito, que se me quema el pan!',
+    greet: ['¡Buenos días! Pasa, pasa.', '¡Hola! ¿Qué te pongo?'], greetRude: '¡¿Y tú quién eres?!',
+    alarm: { rude: '¡Un bicho raro en mi tienda! ¡GUARDIA!', steal: '¡Al ladrón! ¡GUARDIA!', behind: '¡Eh! ¡Ahí detrás no se puede pasar! ¡GUARDIA!' },
+    closed: ['Cerrado. Aún huele a pan...', 'Cerrado. Todo está a oscuras.'], closing: '¡Cerramos! Fuera, fuera, que me voy a casa.',
+    diaryIn: ['bakery_in', 'He entrado en la panadería. Huele de maravilla. Hay sacos de harina en un rincón y una puertecita a la izquierda.'],
+  },
+  clockshop: {
+    house: 2, ox: 2, oy: 2, hoursKey: 'clockmaker', npcKey: 'clockmaker', look: 'clockmaker',
+    grid: [
+      '############',
+      '#SSS..G.BBB#',
+      '#..........#',
+      '#CCCC..VVV.#',
+      '#..........#',
+      '#..........#',
+      '#..........#',
+      '#..........#',
+      '#####DD#####',
+    ],
+    hides: [[1.5, 6.6, 'cabinet'], [10.5, 6.6, 'cabinet']],
+    front: [2.5, 2.5], back: [9, 2.35], frontTime: [4, 7], backTime: [5, 9], spawn: [6, 7.6], talkAt: [2.5, 4.05],
+    backLines: ['Veamos este muelle...', 'Hmm, un engranaje torcido.', 'Tic, tac, tic...'],
+    busy: 'Un segundo... estoy con una pieza delicadísima.',
+    greet: ['Buenos días. No toque nada, por favor.', 'Pase. Y cierre, que entra polvo.'], greetRude: '¿Y esas pintas? ¡Fuera de mi tienda!',
+    alarm: { rude: '¡Un forastero entre mis relojes! ¡GUARDIA!', steal: '¡Ladrón! ¡Mis relojes! ¡GUARDIA!', behind: '¡Eh! ¡No toque nada ahí detrás! ¡GUARDIA!' },
+    closed: ['«CERRADO». Dentro se oye tic-tac.', '«CERRADO». Dentro se oye tic-tac.'], closing: 'Es la hora de cerrar. Fuera, joven.',
+    diaryIn: ['clock_in', 'He entrado en la relojería. Cientos de tic-tacs a la vez. El relojero trabaja de espaldas en su banco... a ratos.'],
+  },
+};
+let scene = 'town', room = null, roomReturn = null, roomGuard = null, npcAI = null;
+const R = (x, y) => ({ x: (room.ox + x) * TILE, y: (room.oy + y) * TILE });
+const roomNpc = () => room.npcKey === 'baker' ? baker : clockmaker;
+const inHours = ([a, b]) => hour >= a && hour < b;
+const isNight = () => hour >= 21 || hour < 6;
+function darkness() {                 // 0 = pleno día, 1 = noche cerrada
+  if (hour >= 7 && hour < 18) return 0;
+  if (hour >= 18 && hour < 21) return (hour - 18) / 3;
+  if (hour >= 21 || hour < 5) return 1;
+  return 1 - (hour - 5) / 2;
+}
+const duskGlow = () => Math.max(0, 1 - Math.abs(hour - 19.2) / 1.4, 1 - Math.abs(hour - 6) / 1.2);
+function clockStr() { const h = Math.floor(hour), m = Math.floor((hour - h) * 6) * 10; return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`; }
+function doorPos(i) { const h = ERA.houses[i]; return { x: (h.x + h.w / 2) * TILE, y: (h.y + h.h) * TILE + 12 }; }
+const lampPos = () => ERA.lamps.map(P);
+function litAt(p) { return darkness() < 0.5 || lampPos().some(l => dist(l, p) < 115); }
+function houseWindows(h) {
+  const G = houseGeom(h), out = [];
+  for (const wx of [16, G.w - 16 - 26]) if (Math.abs(wx + 13 - G.w / 2) >= 34) out.push({ x: h.x * TILE + wx + 13, y: h.y * TILE + G.wallTop + 20, lx: wx, ly: G.wallTop + 9 });
+  return out;
+}
+const windowsLit = () => (hour >= 18.5 && hour < 23.5) || (hour >= 5 && hour < 7);
+
+function makePlayer() {
+  const s = P(ERA.start);
+  return { x: s.x, y: s.y, r: 11, dir: Math.PI / 2, coins: 0, disguised: false, hidden: false, running: false, moving: false, stamina: 1, stealT: 0, step: 0, seed: 1, dustT: 0, inBush: null,
+    inv: { rod: false, basket: false, map: false, suit: false, apple: 0, fish: 0, bigfish: 0 }, snackT: 0 };
+}
+function resetGuards() {
+  guards = ERA.guards.map((path, i) => {
+    const wps = path.map(P);
+    return { x: wps[0].x, y: wps[0].y, r: 12, dir: 0, wps, wi: 1 % wps.length, state: 'patrol', alert: 0, lost: 0, timer: 0, path: null, repath: 0, lastSeen: null, target: null, step: 0, seed: i * 2.3 };
+  });
+}
+function initWorld() {
+  if (scene !== 'town') exitScene();
+  player = makePlayer();
+  resetGuards();
+  const pz = ERA.plaza;
+  villagers = ERA.villagers.map((v, i) => {
+    const x = (pz.x + 1 + Math.random() * (pz.w - 2)) * TILE, y = (pz.y + 1 + Math.random() * (pz.h - 2)) * TILE;
+    return { look: 'v' + i, rumor: v.rumor, idx: i, x, y, r: 11, dir: Math.random() * 6, tx: x, ty: y, wait: Math.random() * 2, cool: 0, step: 0, seed: Math.random() * 10, path: null, repath: 0, inside: false };
+  });
+  baskets = ERA.baskets.map(p => ({ ...P(p), full: true, t: 0, wob: 0 }));
+  coins = ERA.coins.map(p => ({ ...P(p), taken: false }));
+  bushes = [...ERA.bushes.map(p => ({ ...P(p), type: 'bush', wob: 0 })), ...ERA.hay.map((p, i) => ({ ...P(p), type: 'hay', key: i === ERA.keyHay, wob: 0 }))];
+  clockmaker = { ...P(ERA.clockmaker), r: 11, dir: Math.PI / 2, step: 0, seed: 4 };
+  line = P(ERA.clothesline);
+  note = P(ERA.note);
+  stone = P(ERA.stone);
+  bubbles.length = 0; parts.length = 0;
+  diary = [];
+  pieces = 0; bought = false;
+  secrets = new Set(); hasKey = false; houseOpen = false; hollowDone = false;
+  door = P(ERA.abandonedDoor);
+  const cp = ERA.catPath.map(P);
+  cat = { x: cp[0].x, y: cp[0].y, r: 8, dir: Math.PI, wps: cp, wi: 0, moving: false, seen: false, step: 0, path: null, repath: 0 };
+  watcher = { i: 0, ...P(ERA.watcherSpots[0]), dir: 0, alpha: 0, gone: false, cool: 0, note: null, step: 0, seed: 7 };
+  hour = 9; day = 1;
+  baker = { ...P(ERA.baker), r: 11, dir: Math.PI / 2, step: 0, seed: 2 };
+  job = { active: false, targets: [], delivered: [], doneDay: 0 };
+  flags = {};
+  door.ent = { x: door.x, y: door.y };
+  const s1 = P(ERA.shopStall), s2 = P(ERA.buyStall);
+  shopkeeper = { x: s1.x, y: s1.y - 8, r: 11, dir: Math.PI / 2, step: 0, seed: 5 };
+  fruitseller = { x: s2.x, y: s2.y - 8, r: 11, dir: Math.PI / 2, step: 0, seed: 6 };
+  apples = ERA.apples.map(p => ({ ...P(p), takenDay: 0 }));
+  fishing = null;
+}
+// Coloca a los vecinos según la hora (al cargar o despertar)
+function placeByTime() {
+  villagers.forEach(v => { v.inside = isNight(); if (v.inside) Object.assign(v, doorPos(ERA.villagers[v.idx].home)); v.path = null; });
+}
+const price = () => houseOpen ? 5 : ERA.price;
+function emote(e, ch, t = 1.3) { e.emote = { ch, t, max: t }; }
+function addSecret(id) {
+  if (secrets.has(id)) return;
+  secrets.add(id);
+  toast(`🔍 Secreto descubierto (${secrets.size}/${ERA.secretsTotal})`, 2200);
+  saveGame();   // misión completada: se guarda
+}
+
+// ---------- DIARIO ----------
+function addDiary(id, text) {
+  if (diary.some(d => d.id === id)) return;
+  diary.push({ id, text });
+  $('diaryDot').classList.add('on');
+  if (diary.length > 1 && !toastBusy) toast('📓 Nueva anotación en el diario', 1800);
+}
+function openDiary() {
+  if (state !== 'play') return;
+  state = 'diary'; setDuck(0.5);
+  document.querySelector('.diarycard h2').textContent = `📓 Diario · 🔍 ${secrets.size}/${ERA.secretsTotal}`;
+  $('diaryList').innerHTML = diary.map(d => `<li>${d.text}</li>`).join('');
+  $('diary').style.display = 'flex';
+  $('diaryDot').classList.remove('on');
+}
+function closeDiary() { if (state !== 'diary') return; $('diary').style.display = 'none'; state = 'play'; setDuck(1); }
+$('btnDiary').addEventListener('click', () => state === 'diary' ? closeDiary() : openDiary());
+$('diaryClose').addEventListener('click', closeDiary);
+
+// ---------- BOCADILLOS / AVISOS ----------
+function say(ent, text, t = 2.2) {
+  const i = bubbles.findIndex(b => b.ent === ent); if (i >= 0) bubbles.splice(i, 1);
+  bubbles.push({ ent, text, t, max: t });
+}
+const toastQueue = []; let toastBusy = false;
+function toast(text, ms = 3500) { toastQueue.push([text, ms]); if (!toastBusy) nextToast(); }
+function nextToast() {
+  const el = $('toast');
+  if (!toastQueue.length) { toastBusy = false; el.style.opacity = 0; return; }
+  toastBusy = true;
+  const [text, ms] = toastQueue.shift();
+  el.innerHTML = text; el.style.opacity = 1;
+  setTimeout(() => { el.style.opacity = 0; setTimeout(nextToast, 250); }, ms);
+}
+
+/* =========================================================
+   AUDIO: música y efectos sintetizados (sin archivos)
+   ========================================================= */
+const SET_KEY = 'thelostwatch_settings';
+const settings = Object.assign({ music: 0.5, sfx: 0.8 }, (() => { try { return JSON.parse(localStorage.getItem(SET_KEY)) || {}; } catch (e) { return {}; } })());
+function saveSettings() { try { localStorage.setItem(SET_KEY, JSON.stringify(settings)); } catch (e) { /* sin almacenamiento */ } }
+let actx = null, musicGain, sfxGain, noiseBuf, duck = 1, tension = 0;
+
+function audioInit() {
+  if (actx) { if (actx.state === 'suspended') actx.resume(); return; }
+  try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+  const comp = actx.createDynamicsCompressor(); comp.connect(actx.destination);
+  musicGain = actx.createGain(); musicGain.gain.value = 0; musicGain.connect(comp);
+  sfxGain = actx.createGain(); sfxGain.connect(comp);
+  noiseBuf = actx.createBuffer(1, actx.sampleRate, actx.sampleRate);
+  const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  applyVolumes();
+  startMusic();
+}
+function applyVolumes() {
+  if (!actx) return;
+  musicGain.gain.setTargetAtTime(settings.music * 0.6 * duck, actx.currentTime, 0.25);
+  sfxGain.gain.setTargetAtTime(settings.sfx, actx.currentTime, 0.05);
+}
+function setDuck(v) { duck = v; applyVolumes(); }
+function tone(f, t, d, { type = 'triangle', vol = 0.05, out = sfxGain, attack = 0.005, slide = 0 } = {}) {
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t);
+  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(20, f * slide), t + d);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+  o.connect(g).connect(out); o.start(t); o.stop(t + d + 0.05);
+}
+function noise(t, d, { vol = 0.05, freq = 2000, q = 1, type = 'bandpass', out = sfxGain } = {}) {
+  const s = actx.createBufferSource(); s.buffer = noiseBuf;
+  const f = actx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+  const g = actx.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+  s.connect(f).connect(g).connect(out); s.start(t, Math.random() * 0.5); s.stop(t + d + 0.02);
+}
+function sfx(type) {
+  if (!actx) return;
+  const t = actx.currentTime;
+  const seq = (notes, opt) => { let tt = t; for (const [f, d] of notes) { tone(f, tt, d * 1.6, opt); tt += d; } };
+  switch (type) {
+    case 'coin': seq([[988, .06], [1319, .12]], { type: 'square', vol: .03 }); break;
+    case 'alert': tone(520, t, .14, { type: 'square', vol: .045 }); tone(390, t + .12, .3, { type: 'square', vol: .045 }); break;
+    case 'hey': tone(620, t, .14, { vol: .06, slide: 1.3 }); break;
+    case 'cloth': noise(t, .4, { vol: .12, freq: 3000, q: .7 }); seq([[523, .07], [659, .07], [784, .12]], { vol: .05 }); break;
+    case 'caught': seq([[392, .18], [330, .18], [262, .45]], { type: 'square', vol: .045 }); break;
+    case 'win': seq([[523, .12], [659, .12], [784, .12], [1047, .45]], { vol: .07 }); break;
+    case 'note': noise(t, .15, { vol: .08, freq: 5000, q: .5 }); tone(880, t + .05, .22, { vol: .03 }); break;
+    case 'no': tone(190, t, .22, { type: 'square', vol: .035, slide: .8 }); break;
+    case 'rustle': noise(t, .28, { vol: .14, freq: 2500, q: .6 }); break;
+    case 'meow': tone(650, t, .4, { vol: .05, slide: 1.45 }); break;
+    case 'door': tone(95, t, .7, { type: 'sawtooth', vol: .025, slide: 1.7 }); noise(t + .1, .4, { vol: .07, freq: 500 }); break;
+    case 'puff': noise(t, .45, { vol: .09, freq: 1200, q: .5 }); break;
+  }
+}
+function footstep(onRoad) { if (actx) noise(actx.currentTime, 0.07, { vol: onRoad ? 0.05 : 0.03, freq: onRoad ? 1500 : 650, q: 1.3 }); }
+
+// Música: progresión acogedora (Do - Lam - Fa - Sol) que se vuelve tensa en las persecuciones
+const BPM = 92, EIGHTH = 60 / BPM / 2;
+const CHORDS = [[48, [60, 64, 67]], [45, [57, 60, 64]], [41, [57, 60, 65]], [43, [59, 62, 67]]];
+const SCALE = [60, 62, 64, 67, 69, 72, 74, 76];
+const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+let mStep = 0, mNext = 0, melodies = [];
+function genMelody(seed) { const r = rng(seed); return Array.from({ length: 16 }, (_, i) => r() < (i % 2 ? 0.3 : 0.62) ? SCALE[Math.floor(r() * SCALE.length)] : null); }
+function startMusic() {
+  melodies = [genMelody(11), genMelody(23), genMelody(11), genMelody(37)];
+  mNext = actx.currentTime + 0.2; mStep = 0;
+  setInterval(() => { while (mNext < actx.currentTime + 0.15) { playStep(mStep, mNext); mNext += EIGHTH * (tension > 0.5 ? 0.75 : 1); mStep++; } }, 25);
+}
+function playStep(s, t) {
+  const [root, chord] = CHORDS[Math.floor(s / 16) % 4], out = musicGain, tense = tension > 0.5;
+  if (s % 16 === 0) chord.forEach(n => { tone(mtof(n), t, EIGHTH * 17, { type: 'sine', vol: tense ? 0.012 : 0.022, attack: 0.7, out }); tone(mtof(n - 12) * 1.003, t, EIGHTH * 17, { type: 'triangle', vol: 0.008, attack: 0.9, out }); });
+  if (!tense) {
+    if (s % 4 === 0) tone(mtof(root), t, EIGHTH * 3, { type: 'sine', vol: 0.07, attack: 0.01, out });
+    const n = melodies[Math.floor(s / 64) % 4][s % 16];
+    if (n) { tone(mtof(n), t, EIGHTH * 1.8, { vol: 0.03, out }); tone(mtof(n), t + EIGHTH * 3, EIGHTH * 1.5, { vol: 0.009, out }); }
+    if (s % 2 === 1) noise(t, 0.04, { vol: 0.01, freq: 8000, type: 'highpass', out });
+    if (s % 8 === 0 && Math.random() < 0.2) { const bt = t + Math.random() * 0.6, bf = 2400 + Math.random() * 1500; for (let k = 0; k < 3; k++) tone(bf, bt + k * 0.09, 0.07, { type: 'sine', vol: 0.012, slide: 1.25, out }); }
+  } else {
+    tone(mtof(root - 12), t, EIGHTH * 0.8, { type: 'triangle', vol: 0.06, out });
+    tone(mtof(root + 12 + [0, 3, 7, 10][s % 4]), t, EIGHTH * 0.5, { type: 'square', vol: 0.016, out });
+    noise(t, 0.03, { vol: s % 2 ? 0.012 : 0.025, freq: 6000, type: 'highpass', out });
+  }
+}
+
+// ---------- ENTRADA ----------
+const keys = {};
+const isTouch = ('ontouchstart' in window) || matchMedia('(pointer:coarse)').matches;
+if (isTouch) document.body.classList.add('touch');
+addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  keys[k] = true;
+  if (['e', ' ', 'enter'].includes(k) && state === 'play') { act(); e.preventDefault(); }
+  if (k === 'm') openMap();
+  if (state === 'shop' || state === 'map') { if (k === 'escape' || k === 'p') { closeShop(); closeMap(); } return; }
+  if (k === 'j') state === 'diary' ? closeDiary() : openDiary();
+  if (k === 'escape' || k === 'p') {
+    if (state === 'diary') closeDiary();
+    else if (state === 'pause') closePause();
+    else openPause();
+  }
+  if (e.key.startsWith('Arrow')) e.preventDefault();
+});
+addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+
+const stick = { id: null, ox: 0, oy: 0, x: 0, y: 0 };
+let touchRun = false;
+addEventListener('touchstart', e => {
+  for (const t of e.changedTouches) {
+    if (t.target.closest && t.target.closest('button, .card')) continue;
+    if (stick.id === null && t.clientX < innerWidth * 0.55) { stick.id = t.identifier; stick.ox = t.clientX; stick.oy = t.clientY; stick.x = stick.y = 0; }
+  }
+}, { passive: true });
+addEventListener('touchmove', e => {
+  for (const t of e.changedTouches) if (t.identifier === stick.id) {
+    let dx = t.clientX - stick.ox, dy = t.clientY - stick.oy; const d = Math.hypot(dx, dy);
+    if (d > 50) { dx = dx / d * 50; dy = dy / d * 50; }
+    stick.x = dx / 50; stick.y = dy / 50;
+    $('knob').style.transform = `translate(${dx}px,${dy}px)`;
+  }
+}, { passive: true });
+const endTouch = e => { for (const t of e.changedTouches) if (t.identifier === stick.id) { stick.id = null; stick.x = stick.y = 0; $('knob').style.transform = ''; } };
+addEventListener('touchend', endTouch); addEventListener('touchcancel', endTouch);
+$('btnAct').addEventListener('touchstart', e => { e.preventDefault(); if (state === 'play') act(); });
+$('btnAct').addEventListener('click', () => { if (state === 'play' && !isTouch) act(); });
+$('btnRun').addEventListener('touchstart', e => { e.preventDefault(); touchRun = !touchRun; $('btnRun').classList.toggle('on', touchRun); });
+
+/* =========================================================
+   INTERACCIONES (etiquetas neutras: sin pistas)
+   ========================================================= */
+function interactables() {
+  if (scene !== 'town') return roomInteractables();
+  const list = [{ ...note, label: 'Examinar', fn: readNote }, { ...stone, label: 'Examinar', fn: readStone }];
+  if (!player.disguised) list.push({ ...line, label: 'Coger ropa', fn: takeClothes });
+  if (inHours(ERA.hours.market)) baskets.forEach(b => { if (b.full) list.push({ x: b.x, y: b.y, label: 'Coger', fn: () => steal(b) }); });
+  for (const id in ROOMS) list.push({ ...doorPos(ROOMS[id].house), label: inHours(ERA.hours[ROOMS[id].hoursKey]) ? 'Entrar' : 'Examinar', fn: () => enterRoom(id) });
+  if (inHours(ERA.hours.market)) {
+    list.push({ x: shopkeeper.x, y: shopkeeper.y + 30, label: 'Comprar', fn: openShop });
+    list.push({ x: fruitseller.x, y: fruitseller.y + 30, label: 'Hablar', fn: talkFruitseller });
+  }
+  if (player.inv.rod && !fishing && player.x > 43.4 * TILE && Math.abs(player.y - 17 * TILE) > 1.4 * TILE)
+    list.push({ x: player.x + 20, y: player.y, label: 'Pescar', fn: startFishing });
+  if (job.active) job.targets.forEach(t => { if (!job.delivered.includes(t)) list.push({ ...doorPos(ERA.deliveries[t].house), label: 'Entregar pan', fn: () => deliver(t) }); });
+  villagers.forEach(v => { if (!v.inside) list.push({ x: v.x, y: v.y, label: 'Hablar', fn: () => talkVillager(v) }); });
+  bushes.forEach(b => { if (b.type === 'hay') list.push({ x: b.x, y: b.y, label: 'Examinar', fn: () => searchHay(b) }); });
+  list.push({ ...door, label: 'Examinar', fn: tryDoor });
+  const [hx, hy] = ERA.hollow;
+  list.push({ x: (hx + 0.5) * TILE, y: (hy + 1.1) * TILE, label: 'Examinar', fn: searchHollow });
+  if (watcher.note) list.push({ ...watcher.note, label: 'Examinar', fn: readWatcherNote });
+  return list;
+}
+function nearestInteractable() {
+  let best = null, bd = 54;
+  for (const it of interactables()) { const d = dist(it, player); if (d < bd) { bd = d; best = it; } }
+  return best;
+}
+function act() {
+  if (fishing) { reelIn(); return; }
+  const it = nearestInteractable();
+  if (it) { player.dir = angleTo(player, it); it.fn(); }
+}
+function readNote() {
+  sfx('note'); emote(player, '?');
+  toast('📜 <i>«Cinco piezas, cinco tiempos. La primera la guarda quien vive de contar las horas.» — A.V.</i>', 6000);
+  addDiary('note', 'Una nota en el suelo del bosque: «Cinco piezas, cinco tiempos. La primera la guarda quien vive de contar las horas.» Firmado: A.V.');
+}
+function readStone() {
+  sfx('note'); emote(player, '?');
+  toast('🪨 Hay algo grabado en la piedra: <b>«A.V. — 1347»</b>', 4500);
+  addDiary('stone', 'Una piedra junto al río con un grabado: «A.V. — 1347». Otra vez esas iniciales... ¿y ese año?');
+  addSecret('stone');
+}
+function takeClothes() {
+  player.disguised = true; player.spin = 0.55; sfx('cloth');
+  puff(player.x, player.y - 30, 14, '#fff8e8');
+  setTimeout(() => say(player, 'Esto me queda... raro.', 2), 500);
+  addDiary('clothes', 'He cogido ropa de un tendedero. Ahora me parezco un poco más a la gente de aquí.');
+}
+function steal(b) {
+  b.full = false; b.t = 45; b.wob = 0.4; player.coins += 3; player.stealT = 1.5; player.reach = 0.45;
+  sfx('coin'); flyCoins(b.x, b.y - 8, 3);
+  setTimeout(() => sparkles(player.x, player.y - 40, 6), 500);
+}
+function talkClockmaker() {
+  clockmaker.hop = 0.35; clockmaker.dir = angleTo(clockmaker, player);
+  if (flags.stoleDone) { emote(clockmaker, '!'); say(clockmaker, 'Alguien me robó una pieza de la vitrina... ¡Como lo pille!', 3); return; }
+  if (bought) { say(clockmaker, 'Ese reloj suyo... no es de este tiempo, ¿verdad?', 3); return; }
+  if (!player.disguised) {
+    sfx('no'); emote(clockmaker, '!');
+    say(clockmaker, '¿Y esas pintas? No atiendo a forasteros.', 3);
+    addDiary('clock_rude', 'El relojero ni me ha mirado a la cara. No le gustan los forasteros.');
+    return;
+  }
+  if (houseOpen && !clockmaker.toldValverde) {
+    clockmaker.toldValverde = true; emote(clockmaker, '!');
+    say(clockmaker, '¿Valverde? Fue mi maestro. Desapareció en 1890... Dijo que un día vendría alguien «de otro tiempo». Por él, la pieza es suya por 5 monedas.', 6);
+    addDiary('clock_valverde', 'El relojero fue aprendiz de Adrián Valverde, que desapareció en 1890 anunciando que vendría alguien «de otro tiempo». Ahora me deja la pieza por 5 monedas.');
+    return;
+  }
+  if (player.coins < price()) {
+    say(clockmaker, houseOpen ? 'Por el maestro, 5 monedas. Ni una menos.' : `¿Esta pieza dorada? Rarísima. Por ${ERA.price} monedas es suya.`, 3.5);
+    addDiary('clock_price', `El relojero tiene una pieza dorada... y encaja con mi reloj. Pide ${ERA.price} monedas.`);
+    return;
+  }
+  player.coins -= price(); pieces = 1; bought = true; sfx('win');
+  player.hop = 0.35; sparkles(player.x, player.y - 50, 12);
+  say(clockmaker, 'Trato hecho, joven.', 3);
+  addDiary('piece1', '¡La primera pieza! Al encajarla, el reloj ha vuelto a hacer tic-tac.');
+  setTimeout(showWin, 1400);
+}
+function talkVillager(v) {
+  if (!player.disguised || player.stealT > 0) { villagerAlarm(v); return; }
+  v.wait = 3.5; v.dir = angleTo(v, player); v.hop = 0.35;
+  say(v, v.rumor, 4);
+  addDiary('rumor' + v.idx, `Un vecino me contó: «${v.rumor}»`);
+}
+// ----- Panadería: trabajo de repartidor -----
+function talkBaker() {
+  baker.hop = 0.35; baker.dir = angleTo(baker, player);
+  if (!player.disguised) { sfx('no'); say(baker, '¡Uy! Con esas pintas no te contrato, que me espantas a la clientela.', 3.5); return; }
+  if (secrets.has('photo') && !flags.rosaTold) {
+    flags.rosaTold = true; emote(baker, '…');
+    say(baker, '¿Has visto mi foto? Ese señor me regaló un bollo y me dijo que venía «de muy lejos». Tenía un reloj como el tuyo... Nunca volvió.', 7);
+    addDiary('rosa', 'La panadera se llama Rosa. De niña conoció a A.V.: decía venir «de muy lejos» y llevaba un reloj como el mío. Nunca volvió.');
+    return;
+  }
+  if (job.active) {
+    const left = job.targets.filter(t => !job.delivered.includes(t));
+    if (!left.length) {
+      job.active = false; job.doneDay = day; player.coins += 3; sfx('win'); flyCoins(baker.x, baker.y - 30, 3);
+      say(baker, '¡Todo entregado! Toma, 3 monedas extra. Vuelve mañana si quieres.', 3.5);
+      addDiary('job_done', 'He terminado un reparto para la panadera. Es dinero honrado... y nadie sospecha de un repartidor.');
+      saveGame();
+    } else say(baker, `Aún te falta: ${left.map(t => ERA.deliveries[t].short).join(', ')}.`, 3.5);
+    return;
+  }
+  if (job.doneDay === day) { say(baker, 'Por hoy ya está. Vuelve mañana temprano.', 3); return; }
+  if (hour >= 11) { say(baker, 'El pan de hoy ya está repartido. Ven mañana tempranito.', 3); return; }
+  const pool = [0, 1, 2, 3].sort(() => Math.random() - 0.5).slice(0, 3);
+  job.active = true; job.targets = pool; job.delivered = [];
+  const names = pool.map(t => ERA.deliveries[t].name);
+  say(baker, `¿Buscas trabajo? Lleva pan a ${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}. ¡Antes de mediodía!`, 7);
+  addDiary('job' + day, `Día ${day}: la panadera me ha encargado llevar pan a ${names.slice(0, -1).join(', ')} y ${names[names.length - 1]} antes de mediodía.`);
+}
+function deliver(t) {
+  job.delivered.push(t); player.coins += 2; player.reach = 0.4; sfx('coin');
+  const d = doorPos(ERA.deliveries[t].house);
+  flyCoins(d.x, d.y - 20, 2);
+  say({ x: d.x, y: d.y + 10 }, pick(['¡Pan recién hecho! Gracias.', '¡Qué bien huele! Toma.', 'Justo a tiempo, gracias.']), 2.2);
+  if (job.delivered.length === job.targets.length) setTimeout(() => say(player, 'Último pan entregado. A cobrar.', 2), 900);
+}
+// ----- Ultramarinos (tienda) -----
+function openShop() {
+  shopkeeper.hop = 0.35;
+  if (!player.disguised) { sfx('no'); say(shopkeeper, '¡Fuera de aquí, bicho raro! Aquí solo atiendo a gente decente.', 3.5); return; }
+  state = 'shop'; setDuck(0.5); sfx('door');
+  renderShop();
+}
+function renderShop(msg = '') {
+  const inv = player.inv;
+  const rows = ERA.shop.map(it => {
+    const owned = !it.use && inv[it.id];
+    const can = !owned && player.coins >= it.price;
+    return `<div class="shoprow${owned ? ' owned' : ''}">
+      <div><b>${it.name}</b><small>${it.desc}</small></div>
+      <button data-buy="${it.id}" ${can ? '' : 'disabled'}>${owned ? '✔ Tuyo' : `🪙 ${it.price}`}</button></div>`;
+  }).join('');
+  showScreen(`<h2>🏪 Ultramarinos</h2>
+    <p class="savedinfo">«Pase, pase. ¿Qué se le ofrece?» · Tienes 🪙 ${player.coins}</p>
+    <div class="shoplist">${rows}</div>
+    <p class="shopmsg">${msg}</p>
+    <button id="shopClose">Salir</button>`);
+  document.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => buy(b.dataset.buy));
+  $('shopClose').onclick = closeShop;
+}
+function buy(id) {
+  const it = ERA.shop.find(i => i.id === id);
+  if (player.coins < it.price) return;
+  player.coins -= it.price; sfx('coin');
+  let msg = '';
+  if (id === 'snack') { player.snackT = 90; player.stamina = 1; msg = '🥪 ¡Ñam! Te sientes con energía para correr un buen rato.'; }
+  else {
+    player.inv[id] = true;
+    msg = { rod: '🎣 «Buena caña. En el río pican más al amanecer... o eso dicen.»', basket: '🧺 «Para que no se le caigan las manzanas.»',
+      map: `🗺️ Ya puedes consultar el mapa (${isTouch ? 'botón 🗺️' : 'tecla M'}).`, suit: '🎩 «¡Hecho un señor! Nadie le mirará dos veces.»' }[id];
+    if (id === 'suit') { player.spin = 0.55; puff(player.x, player.y - 30, 14, '#fff8e8'); }
+    addDiary('buy_' + id, `He comprado ${it.name.slice(it.name.indexOf(' ') + 1).toLowerCase()} en el ultramarinos de la plaza.`);
+    saveGame();
+  }
+  renderShop(msg);
+}
+function closeShop() { if (state !== 'shop') return; hideScreen(); state = 'play'; setDuck(1); }
+
+// ----- Puesto del mercado: compra fruta y pescado -----
+function talkFruitseller() {
+  const f = fruitseller, inv = player.inv;
+  f.hop = 0.35; f.dir = angleTo(f, player);
+  if (!player.disguised) { sfx('no'); say(f, '¡Ay, qué susto! Vete, que espantas a la clientela.', 3); return; }
+  const S = ERA.sell, total = inv.apple * S.apple + inv.fish * S.fish + inv.bigfish * S.bigfish;
+  if (!total) { say(f, pick(['Compro fruta y pescado fresco. ¡Lo que me traigas!', 'Si traes manzanas o pescado, te los pago bien.', 'El bosque está lleno de manzanos, ¿lo sabías?']), 3.5); return; }
+  const parts = [];
+  if (inv.apple) parts.push(`${inv.apple} 🍎`); if (inv.fish) parts.push(`${inv.fish} 🐟`); if (inv.bigfish) parts.push(`${inv.bigfish} 🐠`);
+  inv.apple = inv.fish = inv.bigfish = 0;
+  player.coins += total; sfx('win'); flyCoins(f.x, f.y - 30, Math.min(total, 6));
+  say(f, `${parts.join(' + ')}... ¡Toma, ${total} monedas!`, 3);
+  addDiary('sold', 'La señora del puesto de la plaza me compra manzanas y pescado. Es un buen trato.');
+  saveGame();
+}
+
+// ----- Pesca -----
+function startFishing() {
+  fishing = { phase: 'wait', t: 5 + Math.random() * 6, bob: { x: 45.45 * TILE, y: player.y - 2 } };
+  player.dir = 0; player.reach = 0.4; sfx('cloth');
+  puff(fishing.bob.x, fishing.bob.y, 4, '#cfe8f5');
+}
+function updateFishing(dt) {
+  const f = fishing; f.t -= dt;
+  if (f.phase === 'wait' && f.t <= 0) { f.phase = 'bite'; f.t = 0.65; emote(player, '!'); sfx('alert'); puff(f.bob.x, f.bob.y, 6, '#cfe8f5'); }
+  else if (f.phase === 'bite' && f.t <= 0) { fishing = null; sfx('no'); say(player, pick(['¡Se ha escapado!', 'Vaya, demasiado lento...', 'Casi...']), 1.8); }
+}
+function reelIn() {
+  const f = fishing; fishing = null; player.reach = 0.4;
+  if (f.phase !== 'bite') { sfx('rustle'); say(player, 'Nada... habrá que esperar a que piquen.', 1.8); return; }
+  const r = Math.random(), early = hour >= 5 && hour < 9;
+  puff(f.bob.x, f.bob.y, 10, '#cfe8f5'); player.hop = 0.35;
+  if (!flags.bottle && r < 0.07) {
+    flags.bottle = true; sfx('note');
+    toast('🍾 Una botella con un papel dentro: <i>«Si lees esto, el reloj ya te ha elegido. No confíes en quien vive de contar las horas.» — A.V.</i>', 7000);
+    addDiary('bottle', 'He pescado una botella con un mensaje de A.V.: «No confíes en quien vive de contar las horas». ¿El relojero? Pero la nota del bosque decía que él guarda la pieza...');
+    saveGame(); return;
+  }
+  if (r < 0.17) { sfx('no'); say(player, 'Una bota vieja. Genial.', 2); emote(player, '…'); return; }
+  if (r < (early ? 0.5 : 0.32)) { player.inv.bigfish++; sfx('win'); say(player, '¡Menudo pez! 🐠', 2); sparkles(player.x, player.y - 40, 8); }
+  else { player.inv.fish++; sfx('coin'); say(player, '¡Un pez! 🐟', 1.6); }
+  addDiary('fish', 'He pescado en el río. Seguro que alguien en el pueblo me compra el pescado.');
+}
+
+// ----- Manzanas del bosque -----
+const appleCap = () => player.inv.basket ? 10 : 3;
+function updateApples() {
+  for (const a of apples) {
+    if (a.takenDay >= day || dist(a, player) > 22) continue;
+    if (player.inv.apple >= appleCap()) {
+      if (!(flags.fullT > time)) { flags.fullT = time + 4; say(player, player.inv.basket ? 'La cesta está llena.' : 'No me caben más manzanas en los bolsillos.', 2); }
+      continue;
+    }
+    a.takenDay = day; player.inv.apple++; sfx('coin'); leaves(a.x, a.y - 6, 4, '#d6453a');
+    say(player, `🍎 ${player.inv.apple}/${appleCap()}`, 1);
+  }
+}
+
+// ----- Mapa -----
+function openMap() {
+  if (!player.inv.map || (state !== 'play' && state !== 'map')) return;
+  if (state === 'map') { closeMap(); return; }
+  state = 'map'; setDuck(0.5); sfx('cloth');
+  showScreen(`<h2>🗺️ Villarreloj</h2><canvas id="mapCv"></canvas><br><button id="mapClose">Cerrar</button>`);
+  const c = $('mapCv'), S = 10; c.width = COLS * S; c.height = ROWS * S; const g = c.getContext('2d');
+  const col = { [GRASS]: '#9cc46a', [ROAD]: '#d9c08e', [PLAZA]: '#cdb894', [HOUSE]: '#9cc46a', [TREE]: '#4d8a46', [WATER]: '#5fa8d3', [BRIDGE]: '#a8794a' };
+  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) { g.fillStyle = col[map[y][x]]; g.fillRect(x * S, y * S, S, S); }
+  g.textAlign = 'center'; g.font = 'bold 11px Trebuchet MS';
+  ERA.houses.forEach(h => {
+    g.fillStyle = h.roof; g.strokeStyle = '#3a2a1e'; g.lineWidth = 2; g.fillRect(h.x * S, h.y * S, h.w * S, h.h * S); g.strokeRect(h.x * S, h.y * S, h.w * S, h.h * S);
+    const label = h.sign || (h.abandoned ? '?' : '');
+    if (label) { g.fillStyle = '#fff'; g.fillText(label, (h.x + h.w / 2) * S, (h.y + h.h / 2) * S + 4); }
+  });
+  [[ERA.shopStall, '🏪'], [ERA.buyStall, '🍎']].forEach(([p, e]) => { g.font = '16px sans-serif'; g.fillText(e, p[0] * S, p[1] * S + 6); });
+  g.fillStyle = '#e8402a'; g.strokeStyle = '#fff'; g.lineWidth = 2;
+  g.beginPath(); g.arc(player.x / TILE * S, player.y / TILE * S, 6, 0, Math.PI * 2); g.fill(); g.stroke();
+  $('mapClose').onclick = closeMap;
+}
+function closeMap() { if (state !== 'map') return; hideScreen(); state = 'play'; setDuck(1); }
+
+// =========================================================
+//   INTERIORES: entrar, salir, tenderos y guardias
+// =========================================================
+function buildRoomMap(def) {
+  const m = [];
+  for (let y = 0; y < ROWS; y++) m.push(new Array(COLS).fill(HOUSE));
+  def.grid.forEach((row, ly) => [...row].forEach((ch, lx) => {
+    m[def.oy + ly][def.ox + lx] = ch === '#' || ch === 'P' ? HOUSE : (ch === '.' || ch === 'D') ? PLAZA : FURN;
+  }));
+  return m;
+}
+function enterRoom(id) {
+  const def = ROOMS[id];
+  if (!inHours(ERA.hours[def.hoursKey])) { sfx('no'); say(player, def.closed[hour >= 21 || hour < 6 ? 1 : 0], 2.2); return; }
+  const chaser = guards.find(g => g.state === 'chase');
+  roomReturn = { ...doorPos(def.house) }; roomReturn.y += 8;
+  fadeSwap(() => {
+    scene = id; room = { ...def, id, hides: def.hides.map(([x, y, type]) => ({ x: (def.ox + x) * TILE, y: (def.oy + y) * TILE, type, wob: 0 })) };
+    def.map = def.map || buildRoomMap(def); map = def.map;
+    const sp = R(...def.spawn); player.x = sp.x; player.y = sp.y; player.dir = -Math.PI / 2; player.vx = player.vy = 0;
+    bubbles.length = 0; parts.length = 0; fishing = null; roomGuard = null;
+    const npc = roomNpc(), f = R(...def.front);
+    Object.assign(npc, { x: f.x, y: f.y, dir: Math.PI / 2, path: null, repath: 0 });
+    npcAI = { mode: 'front', t: def.frontTime[0] + Math.random() * 2, cool: 1.5, tick: 0 };
+    sfx('door');
+    addDiary(...def.diaryIn);
+    setTimeout(() => { if (room) say(npc, player.disguised ? pick(def.greet) : def.greetRude, 2.2); }, 300);
+    if (chaser) setTimeout(() => guardEnters(chaser, true), 1600);
+  });
+}
+function fadeSwap(fn) {
+  const f = $('fade'); const prev = state; state = 'fade'; f.classList.add('on');
+  setTimeout(() => { fn(); f.classList.remove('on'); if (state === 'fade') state = prev === 'fade' ? 'play' : prev; }, 380);
+}
+// Sale sin transición (al ser atrapado o reiniciar)
+function exitScene() {
+  if (scene === 'town') return;
+  if (roomGuard) restoreGuard(roomGuard, false);
+  scene = 'town'; room = null; map = townMap; roomGuard = null; npcAI = null;
+  bubbles.length = 0; parts.length = 0;
+}
+function leaveRoom() {
+  if (state !== 'play') return;
+  const chasing = roomGuard && roomGuard.rstate === 'chase' ? roomGuard : null;
+  const escapedWithPiece = flags.stolePiece && !flags.stoleDone;
+  fadeSwap(() => {
+    exitScene();
+    player.x = roomReturn.x; player.y = roomReturn.y + 6; player.dir = Math.PI / 2; player.vx = player.vy = 0;
+    sfx('door');
+    if (chasing) { chasing.x = roomReturn.x; chasing.y = roomReturn.y - 4; setState(chasing, 'chase'); chasing.lastSeen = { x: player.x, y: player.y }; chasing.alert = 1; }
+    if (escapedWithPiece && !chasing) {
+      flags.stoleDone = true;
+      addDiary('piece1_stolen', 'He robado la pieza de la vitrina del relojero... y he salido sin que me pillen. El reloj ha vuelto a hacer tic-tac. No me siento muy orgulloso.');
+      setTimeout(showWin, 900);
+    }
+  });
+}
+function restoreGuard(g, chasing) {
+  const d = roomReturn || doorPos(4);
+  g.x = d.x; g.y = d.y + 6; g.inRoom = false; g.path = null;
+  setState(g, chasing ? 'chase' : 'investigate'); g.target = { x: d.x, y: d.y + 30 }; g.alert = 0.5;
+}
+// Un guardia entra en la sala (persiguiéndote o avisado por el tendero)
+function guardEnters(g, chasing) {
+  if (scene === 'town' || roomGuard || state === 'caught') return;
+  const sp = R(6, 8.2);
+  g.inRoom = true; g.x = sp.x; g.y = sp.y; g.dir = -Math.PI / 2; g.path = null; g.repath = 0;
+  g.rstate = chasing ? 'chase' : 'search'; g.rt = 8; g.lastSeen = { x: player.x, y: player.y }; g.rtarget = null;
+  roomGuard = g; sfx('door'); emote(g, '!'); g.hop = 0.35;
+  say(g, chasing ? '¡No te escondas, granuja!' : '¿Dónde está ese ladronzuelo?', 2.2);
+}
+function callGuard() {
+  if (roomGuard || flags.guardCalled > time) return;
+  flags.guardCalled = time + 10;
+  const d = doorPos(room.house);
+  const g = guards.filter(g => !g.inRoom).sort((a, b) => dist(a, d) - dist(b, d))[0];
+  if (g) setTimeout(() => guardEnters(g, false), 2600);
+}
+function randomFloor() {
+  for (let i = 0; i < 40; i++) {
+    const lx = 1 + Math.floor(Math.random() * 10), ly = 1 + Math.floor(Math.random() * 7);
+    if (room.grid[ly][lx] === '.') return R(lx + 0.5, ly + 0.5);
+  }
+  return R(6, 6);
+}
+const behindCounter = () => player.y < R(0, 3).y;
+function updateRoom(dt) {
+  // escondites (sacos, armarios)
+  const hide = room.hides.find(h => dist(h, player) < 20);
+  if (hide && room.inHide !== hide) { hide.wob = 0.5; sfx(hide.type === 'cabinet' ? 'door' : 'rustle'); if (hide.type === 'sack') puff(hide.x, hide.y - 14, 5, '#fbf6ea'); }
+  room.inHide = hide || null;
+  player.hidden = !!hide; player.inBush = hide || null;
+  // salir por la puerta
+  if (player.y > R(0, 8.45).y && !player.hidden) { leaveRoom(); return; }
+  // el tendero alterna entre atender (mirando la sala) y trabajar (de espaldas)
+  const A = npcAI, npc = roomNpc(); A.t -= dt; A.cool -= dt;
+  if (A.mode === 'front') {
+    const c = R(...room.front); goTo(npc, c.x, c.y, 55, dt);
+    if (dist(npc, c) < 4) turnTo(npc, angleTo(npc, player), dt, 4);
+    if (A.t <= 0) { A.mode = 'back'; A.t = room.backTime[0] + Math.random() * (room.backTime[1] - room.backTime[0]); if (Math.random() < 0.45) say(npc, pick(room.backLines), 1.6); }
+  } else {
+    const o = R(...room.back);
+    if (goTo(npc, o.x, o.y, 60, dt) < 4) {
+      turnTo(npc, -Math.PI / 2, dt, 8); npc.reach = 0.3;
+      if (Math.random() < dt * (room.id === 'bakery' ? 6 : 2)) emit('spark', o.x + (Math.random() - .5) * 26, o.y - 34, { vx: (Math.random() - .5) * 40, vy: -40, life: 0.5, size: 3 });
+    }
+    if (A.t <= 0) { A.mode = 'front'; A.t = room.frontTime[0] + Math.random() * (room.frontTime[1] - room.frontTime[0]); }
+  }
+  // ¿te ve haciendo algo raro?
+  const facing = A.mode === 'front' || npc.dir > 0;
+  if (facing && A.cool <= 0 && canSee(npc, 300, 1.15)) {
+    let why = null;
+    if (!player.disguised) why = room.alarm.rude;
+    else if (player.stealT > 0) why = room.alarm.steal;
+    else if (behindCounter()) why = room.alarm.behind;
+    if (why) { A.cool = 8; npc.raise = 1.3; npc.hop = 0.35; emote(npc, '!'); say(npc, why, 2.6); sfx('hey'); callGuard(); }
+  }
+  // tic-tac de la relojería
+  if (room.id === 'clockshop' && actx) {
+    A.tick -= dt;
+    if (A.tick <= 0) { A.tick = 0.5; const t = actx.currentTime; tone(A.tock ? 1900 : 2400, t, 0.03, { type: 'square', vol: 0.012 }); A.tock = !A.tock; }
+  }
+  // cierre
+  if (!inHours(ERA.hours[room.hoursKey]) && !flags.closing) {
+    flags.closing = true; say(npc, room.closing, 2.5);
+    setTimeout(() => { flags.closing = false; if (scene !== 'town') leaveRoom(); }, 2500);
+  }
+  if (roomGuard) updateRoomGuard(roomGuard, dt);
+}
+function updateRoomGuard(g, dt) {
+  const sees = canSee(g, 340, 1.1);
+  if (sees) { if (g.rstate !== 'chase') { emote(g, '!'); sfx('alert'); } g.rstate = 'chase'; g.lastSeen = { x: player.x, y: player.y }; g.rt = 7; }
+  if (g.rstate === 'chase') {
+    goTo(g, g.lastSeen.x, g.lastSeen.y, 150, dt);
+    if (dist(g, player) < 26) { caught(g); return; }
+    if (!sees && dist(g, g.lastSeen) < 12) { g.rstate = 'search'; emote(g, '?'); }
+  } else if (g.rstate === 'search') {
+    g.rt -= dt;
+    if (!g.rtarget || dist(g, g.rtarget) < 10) g.rtarget = randomFloor();
+    goTo(g, g.rtarget.x, g.rtarget.y, 70, dt);
+    if (g.rt <= 0) { g.rstate = 'leave'; say(g, pick(['Aquí no hay nadie...', 'Se habrá escapado.', 'Pues juraría que...']), 2); }
+  } else {
+    const d = R(6, 8.4);
+    if (goTo(g, d.x, d.y, 80, dt) < 12) { restoreGuard(g, false); roomGuard = null; sfx('door'); }
+  }
+}
+// ----- Cosas que hacer dentro -----
+function roomInteractables() {
+  const list = [], t = R(...room.talkAt);
+  const talk = room.id === 'bakery' ? talkBaker : talkClockmaker;
+  list.push({ ...t, label: 'Hablar', fn: () => { if (npcAI.mode === 'back') { say(roomNpc(), room.busy, 2); return; } talk(); } });
+  if (room.id === 'bakery') {
+    list.push({ ...R(1.1, 5.5), label: 'Examinar', fn: searchPantry });
+    if (flags.breadDay !== day) list.push({ ...R(2.5, 2.25), label: 'Coger', fn: takeBread });
+    list.push({ ...R(9.5, 1.3), label: 'Examinar', fn: lookPhoto });
+  } else {
+    if (!flags.clockKey) list.push({ ...R(4.5, 1.3), label: 'Coger', fn: takeClockKey });
+    list.push({ ...R(6.5, 2.2), label: 'Examinar', fn: lookGrandfather });
+    list.push({ ...R(10.5, 2.2), label: 'Examinar', fn: readClockNotebook });
+    if (!bought) list.push({ ...R(8.5, 4.15), label: 'Examinar', fn: openVitrina });
+  }
+  return list;
+}
+// --- Panadería ---
+function searchPantry() {
+  player.reach = 0.5; sfx('door');
+  if (!flags.pantry) {
+    flags.pantry = true; player.stealT = 1.6; player.coins += 3; sfx('coin'); flyCoins(player.x - 20, player.y - 20, 3);
+    toast('🍪 En la despensa hay una lata de galletas... con 3 monedas dentro.', 3500);
+    addDiary('pantry', 'En la despensa de la panadería encontré una lata de galletas con monedas. No sé si debería haberlas cogido...');
+  } else say(player, pick(['Sacos de harina y tarros de mermelada.', 'Huele a canela.', 'Nada más que harina.']), 1.8);
+}
+function takeBread() {
+  flags.breadDay = day; player.stealT = 1.6; player.reach = 0.5; sfx('cloth');
+  player.snackT = Math.max(player.snackT, 45); player.stamina = 1;
+  say(player, '¡Un bollo calentito! Ñam.', 1.8); sparkles(player.x, player.y - 40, 4);
+}
+function lookPhoto() {
+  sfx('note'); emote(player, '?');
+  toast('🖼️ Una foto antigua: una niña con delantal junto a un señor con un reloj de bolsillo... <b>idéntico al tuyo</b>. Detrás pone: <i>«Para Rosa, de A.V. — 1903»</i>.', 7000);
+  addDiary('photo', 'En la pared de la panadería hay una foto de 1903: la panadera de niña junto a un hombre con MI reloj. Firmada por A.V. ¿Quién es ese hombre?');
+  addSecret('photo');
+}
+// --- Relojería ---
+function takeClockKey() {
+  flags.clockKey = true; player.stealT = 1.6; player.reach = 0.5; sfx('coin'); sparkles(player.x, player.y - 50, 4);
+  say(player, 'Una llavecita dorada...', 1.8);
+  addDiary('clock_key', 'Detrás del mostrador de la relojería colgaba una llavecita dorada. Me la he guardado.');
+}
+function lookGrandfather() {
+  sfx('note'); emote(player, '?');
+  toast('🕰️ El gran reloj de pie está parado. Sus agujas marcan la <b>1:47</b>... <i>1347</i>, como la piedra del río.', 6000);
+  addDiary('grandfather', 'El reloj de pie de la relojería está parado a la 1:47. 1347... el mismo número que la piedra del río. No puede ser casualidad.');
+  addSecret('grandfather');
+}
+function readClockNotebook() {
+  player.stealT = 1.2; player.reach = 0.5; sfx('cloth');
+  toast('📒 Un cuaderno de notas del relojero: <i>«El maestro dijo que vendría alguien de otro tiempo a por las piezas. Si es verdad... ¿por qué iba a dárselas?»</i>', 7000);
+  addDiary('clock_notebook', 'He leído el cuaderno del relojero: sabe que alguien vendría «de otro tiempo» a por las piezas... y duda si dármelas. ¿Por eso me cobra tanto?');
+}
+function openVitrina() {
+  if (!flags.clockKey) { sfx('no'); say(player, 'La vitrina está cerrada con llave. Dentro brilla algo dorado...', 2.4); return; }
+  if (flags.stolePiece) return;
+  flags.stolePiece = true; pieces = 1; bought = true; player.stealT = 2.2; player.reach = 0.6; player.hop = 0.35;
+  sfx('door'); setTimeout(() => sfx('coin'), 200); sparkles(player.x, player.y - 50, 10);
+  say(player, '¡La tengo! Ahora... a salir sin que me vea.', 2.4);
+}
+
+// ----- Dibujo de las salas -----
+const ROOM_STYLE = {
+  bakery: { floor: '#c99a62', plank: 'rgba(110,70,35,.35)', wall: '#f1dcb4', stripe: 'rgba(200,150,90,.25)', rug: ['#b5503c', '#f0c97a'], side: '#7a5434', front: '#8a5f3a', glow: [255, 150, 60] },
+  clockshop: { floor: '#9a6a44', plank: 'rgba(60,35,20,.4)', wall: '#3f5a4e', stripe: 'rgba(240,220,160,.08)', rug: ['#5e4b70', '#e8c45a'], side: '#4a3324', front: '#5e3f28', glow: [255, 210, 120] },
+};
+function renderRoom() {
+  const S = ROOM_STYLE[room.id];
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = '#1d1510'; ctx.fillRect(0, 0, cv.width, cv.height);
+  const rw = room.grid[0].length * TILE, rh = room.grid.length * TILE, rx = room.ox * TILE, ry = room.oy * TILE;
+  let camX = player.x - vw / 2, camY = player.y - 30 - vh / 2;
+  camX = vw >= rw + 40 ? rx + rw / 2 - vw / 2 : clamp(camX, rx - 20, rx + rw + 20 - vw);
+  camY = vh >= rh + 120 ? ry + rh / 2 - vh / 2 - 30 : clamp(camY, ry - 100, ry + rh + 20 - vh);
+  if (camShake > 0) { camX += (Math.random() - .5) * 10 * camShake; camY += (Math.random() - .5) * 10 * camShake; }
+  ctx.setTransform(dpr * zoom, 0, 0, dpr * zoom, -camX * dpr * zoom, -camY * dpr * zoom);
+  // suelo de tablones
+  ctx.fillStyle = S.floor; ctx.fillRect(rx, ry, rw, rh);
+  ctx.strokeStyle = S.plank; ctx.lineWidth = 2;
+  for (let y = ry; y < ry + rh; y += 20) { ctx.beginPath(); ctx.moveTo(rx, y); ctx.lineTo(rx + rw, y); ctx.stroke(); }
+  for (let y = ry, i = 0; y < ry + rh; y += 20, i++) for (let x = rx + (i % 2) * 37; x < rx + rw; x += 74) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 20); ctx.stroke(); }
+  // alfombra
+  rr(ctx, R(3.5, 5).x, R(3.5, 5).y, 5 * TILE, 2.2 * TILE, 10); fs(ctx, S.rug[0], OUTL, 2);
+  rr(ctx, R(3.8, 5.25).x, R(3.8, 5.25).y, 4.4 * TILE, 1.7 * TILE, 8); ctx.strokeStyle = S.rug[1]; ctx.lineWidth = 2; ctx.stroke();
+  // pared del fondo
+  const wallTop = ry - 90;
+  rr(ctx, rx, wallTop, rw, ry + TILE - wallTop, 0); fs(ctx, S.wall, null);
+  ctx.fillStyle = S.stripe; for (let x = rx + 10; x < rx + rw; x += 26) ctx.fillRect(x, wallTop, 10, ry + TILE - wallTop);
+  ctx.fillStyle = S.side; ctx.fillRect(rx, ry + TILE - 12, rw, 12);
+  const glowAt = room.id === 'bakery' ? drawBakeryBack(wallTop) : drawClockshopBack(wallTop);
+
+  // objetos y personajes ordenados por profundidad
+  const list = [];
+  const ct = R(1, 3);
+  if (room.id === 'bakery') list.push([ct.y + TILE, () => drawCounter(ct.x, ct.y, 7)]);
+  else { list.push([ct.y + TILE, () => drawCounter(ct.x, ct.y, 4)]); list.push([R(7, 3).y + TILE, () => drawVitrina(R(7, 3))]); }
+  room.hides.forEach(h => list.push([h.y, () => h.type === 'sack' ? drawSack(h) : drawCabinet(h)]));
+  const npc = roomNpc();
+  list.push([npc.y, () => { drawPerson(npc, LOOKS[room.look]); if (room.id === 'clockshop' && npcAI.mode === 'back' && dist(npc, R(...room.back)) < 6) drawLoupe(npc); }]);
+  if (roomGuard) list.push([roomGuard.y, () => drawPerson(roomGuard, LOOKS.guard)]);
+  if (!player.hidden) list.push([player.y, () => drawPerson(player, LOOKS[player.disguised ? (player.inv.suit ? 'suit' : 'disguised') : 'modern'])]);
+  list.sort((a, b) => a[0] - b[0]).forEach(([, fn]) => fn());
+  // paredes laterales (y la despensa de la panadería)
+  ctx.fillStyle = S.side; ctx.fillRect(rx - 16, wallTop, 16, ry + rh - wallTop + 10); ctx.fillRect(rx + rw, wallTop, 16, ry + rh - wallTop + 10);
+  if (room.grid.some(r => r[0] === 'P')) {
+    const pd = R(0, 5);
+    rr(ctx, pd.x - 14, pd.y - 4, 18, TILE + 8, 3); fs(ctx, '#5e8a6a', OUTL, 2);
+    circ(ctx, pd.x, pd.y + TILE / 2 + 2, 2.5); ctx.fillStyle = '#e8c45a'; ctx.fill();
+  }
+  // pared de delante con la puerta
+  const fy = ry + rh - TILE + 8, d0 = R(5, 8).x, d1 = R(7, 8).x;
+  ctx.fillStyle = S.front; ctx.fillRect(rx - 16, fy, d0 - rx + 16, TILE + 20); ctx.fillRect(d1, fy, rx + rw + 16 - d1, TILE + 20);
+  ctx.fillStyle = 'rgba(255,240,200,.35)'; ctx.fillRect(d0, fy, d1 - d0, TILE + 20);
+  rr(ctx, d0 + 8, fy - 14, d1 - d0 - 16, 14, 4); fs(ctx, '#7a9a5a', OUTL, 1.5);
+  drawParts();
+  drawBubbles();
+  // luz cálida y viñeta
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const k = dpr * zoom, gx = (glowAt.x - camX) * k, gy = (glowAt.y - camY) * k, fl = 0.85 + Math.sin(time * 7) * 0.1;
+  ctx.globalCompositeOperation = 'lighter';
+  const g = ctx.createRadialGradient(gx, gy, 0, gx, gy, 220 * k); g.addColorStop(0, `rgba(${S.glow},${0.22 * fl})`); g.addColorStop(1, `rgba(${S.glow},0)`);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.globalCompositeOperation = 'source-over';
+  const grd = ctx.createRadialGradient(cv.width / 2, cv.height / 2, Math.min(cv.width, cv.height) * 0.35, cv.width / 2, cv.height / 2, Math.max(cv.width, cv.height) * 0.75);
+  grd.addColorStop(0, 'rgba(255,220,150,0)'); grd.addColorStop(1, 'rgba(40,22,10,.5)');
+  ctx.fillStyle = grd; ctx.fillRect(0, 0, cv.width, cv.height);
+}
+function drawBakeryBack(wallTop) {
+  // ventana con cortinas
+  const wx = R(6, 0).x, wy = wallTop + 18;
+  rr(ctx, wx - 26, wy, 52, 46, 5); fs(ctx, '#a9d8ef', OUTL, 2.4);
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(wx, wy); ctx.lineTo(wx, wy + 46); ctx.moveTo(wx - 26, wy + 23); ctx.lineTo(wx + 26, wy + 23); ctx.stroke();
+  [-1, 1].forEach(sd => { ctx.beginPath(); ctx.moveTo(wx + sd * 30, wy - 4); ctx.quadraticCurveTo(wx + sd * 18, wy + 26, wx + sd * 32, wy + 52); ctx.lineTo(wx + sd * 36, wy + 52); ctx.lineTo(wx + sd * 36, wy - 4); ctx.closePath(); fs(ctx, '#d9665a', OUTL, 1.6); });
+  // la foto
+  const ph = R(9.5, 0);
+  rr(ctx, ph.x - 15, wallTop + 30, 30, 36, 3); fs(ctx, '#7a5434', OUTL, 2);
+  rr(ctx, ph.x - 10, wallTop + 35, 20, 26, 2); fs(ctx, '#d8c8a8', null);
+  ctx.fillStyle = '#6a5a4a'; circ(ctx, ph.x - 4, wallTop + 45, 3); ctx.fill(); circ(ctx, ph.x + 4, wallTop + 42, 3.5); ctx.fill();
+  rr(ctx, ph.x - 7, wallTop + 48, 6, 10, 2); ctx.fill(); rr(ctx, ph.x + 1, wallTop + 46, 7, 12, 2); ctx.fill();
+  // estanterías con pan
+  const s0 = R(1, 1), sw = 4 * TILE;
+  rr(ctx, s0.x + 2, s0.y - 50, sw - 4, TILE + 46, 4); fs(ctx, '#8a5a32', OUTL, 2.2);
+  [s0.y - 40, s0.y - 10, s0.y + 18].forEach((y, i) => {
+    ctx.fillStyle = '#6a4224'; ctx.fillRect(s0.x + 8, y + 18, sw - 16, 5);
+    for (let k = 0; k < 6; k++) {
+      if (i === 2 && flags.breadDay === day && k < 3) continue;
+      const bx = s0.x + 22 + k * 24;
+      if ((k + i) % 2) { ell(ctx, bx, y + 12, 10, 6); fs(ctx, '#d99a4a', OUTL, 1.4); ctx.strokeStyle = '#a8682a'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(bx - 4, y + 8); ctx.lineTo(bx - 1, y + 15); ctx.moveTo(bx + 2, y + 8); ctx.lineTo(bx + 5, y + 15); ctx.stroke(); }
+      else { circ(ctx, bx, y + 11, 7); fs(ctx, '#e8b060', OUTL, 1.4); }
+    }
+  });
+  // horno de ladrillo
+  const o = R(7, 1), ow = 2 * TILE, glow = 0.75 + Math.sin(time * 7) * 0.12 + Math.sin(time * 17) * 0.06;
+  rr(ctx, o.x + 2, o.y - 62, ow - 4, TILE + 58, 14); fs(ctx, '#b5503c', OUTL, 2.4);
+  ctx.strokeStyle = 'rgba(90,30,20,.35)'; ctx.lineWidth = 1.5;
+  for (let y = o.y - 50; y < o.y + TILE - 6; y += 11) { ctx.beginPath(); ctx.moveTo(o.x + 6, y); ctx.lineTo(o.x + ow - 6, y); ctx.stroke(); }
+  ctx.beginPath(); ctx.moveTo(o.x + 18, o.y + 26); ctx.lineTo(o.x + 18, o.y - 2); ctx.arc(o.x + ow / 2, o.y - 2, ow / 2 - 18, Math.PI, 0); ctx.lineTo(o.x + ow - 18, o.y + 26); ctx.closePath();
+  fs(ctx, `rgba(255,${120 + glow * 60},40,1)`, OUTL, 2);
+  ctx.fillStyle = `rgba(255,230,120,${glow * 0.8})`; ell(ctx, o.x + ow / 2, o.y + 18, 18, 6); ctx.fill();
+  rr(ctx, o.x + 26, o.y - 84, 28, 26, 3); fs(ctx, '#8a3a2a', OUTL, 2);
+  if (Math.random() < 0.15) emit('smoke', o.x + 40 + (Math.random() - .5) * 8, o.y - 84, { vx: 4, vy: -24, life: 1.6, size: 4 });
+  return { x: o.x + ow / 2, y: o.y };
+}
+// Reloj de pared genérico
+function wallClock(x, y, r, speed, face = '#fbf3e2', rim = '#8a5a32', frozen = null) {
+  circ(ctx, x, y, r + 3); fs(ctx, rim, OUTL, 2);
+  circ(ctx, x, y, r); fs(ctx, face, null);
+  ctx.strokeStyle = '#3a2a1a'; ctx.lineWidth = 1.2;
+  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * r * 0.78, y + Math.sin(a) * r * 0.78); ctx.lineTo(x + Math.cos(a) * r * 0.92, y + Math.sin(a) * r * 0.92); ctx.stroke(); }
+  const hA = frozen ? frozen[0] : time * speed * 0.08, mA = frozen ? frozen[1] : time * speed;
+  ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.sin(hA) * r * 0.5, y - Math.cos(hA) * r * 0.5); ctx.stroke();
+  ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.sin(mA) * r * 0.78, y - Math.cos(mA) * r * 0.78); ctx.stroke();
+  circ(ctx, x, y, 1.8); ctx.fillStyle = '#3a2a1a'; ctx.fill();
+}
+function drawClockshopBack(wallTop) {
+  // relojes por toda la pared
+  [[1.3, 30, 13, 1.1], [2.4, 22, 10, 2.3], [3.4, 40, 15, 0.7], [4.6, 26, 9, 3.1], [5.3, 58, 8, 1.7], [7.6, 30, 12, 1.4], [8.6, 52, 9, 2.6], [9.7, 24, 11, 0.9], [10.6, 50, 13, 1.9]]
+    .forEach(([lx, oy, r, sp], i) => wallClock(R(lx, 0).x, wallTop + oy, r, sp, i % 3 ? '#fbf3e2' : '#f3e2b8', ['#8a5a32', '#c9a23a', '#5e4b70'][i % 3]));
+  // reloj de cuco
+  const cx = R(8.2, 0).x, cy = wallTop + 4;
+  ctx.beginPath(); ctx.moveTo(cx - 16, cy + 14); ctx.lineTo(cx, cy); ctx.lineTo(cx + 16, cy + 14); ctx.closePath(); fs(ctx, '#6a3a22', OUTL, 1.6);
+  // la llavecita colgada (detrás del mostrador)
+  if (!flags.clockKey) {
+    const k = R(4.5, 0); const ky = wallTop + 92 + Math.sin(time * 2) * 1;
+    ctx.strokeStyle = '#3a2a1a'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(k.x, wallTop + 82); ctx.lineTo(k.x, ky - 6); ctx.stroke();
+    circ(ctx, k.x, ky - 3, 4); ctx.strokeStyle = '#e8c45a'; ctx.lineWidth = 2.4; ctx.stroke();
+    ctx.fillStyle = '#e8c45a'; ctx.fillRect(k.x - 1.2, ky, 2.4, 11); ctx.fillRect(k.x, ky + 7, 4, 2); ctx.fillRect(k.x, ky + 10, 3, 2);
+    if (Math.sin(time * 2.5) > 0.9) sparkles(k.x, ky + 4, 1);
+  }
+  // estantería con relojes de mesa
+  const s0 = R(1, 1), sw = 3 * TILE;
+  rr(ctx, s0.x + 2, s0.y - 44, sw - 4, TILE + 40, 4); fs(ctx, '#5e3f28', OUTL, 2.2);
+  [s0.y - 34, s0.y - 4, s0.y + 22].forEach((y, i) => {
+    ctx.fillStyle = '#3e2818'; ctx.fillRect(s0.x + 8, y + 16, sw - 16, 4);
+    for (let k = 0; k < 3; k++) {
+      const bx = s0.x + 22 + k * 34;
+      rr(ctx, bx - 10, y - 4, 20, 20, 5); fs(ctx, ['#c9a23a', '#8a5a32', '#7a6a9a'][(k + i) % 3], OUTL, 1.4);
+      wallClock(bx, y + 5, 6, 1 + k + i, '#fbf3e2', 'rgba(0,0,0,0)');
+    }
+  });
+  // reloj de pie (parado a la 1:47)
+  const g = R(6, 1), gx = g.x + TILE / 2;
+  rr(ctx, gx - 17, g.y - 86, 34, TILE + 80, 8); fs(ctx, '#6a3a22', OUTL, 2.4);
+  ctx.beginPath(); ctx.arc(gx, g.y - 84, 17, Math.PI, 0); fs(ctx, '#6a3a22', OUTL, 2.4);
+  wallClock(gx, g.y - 66, 13, 0, '#fbf3e2', '#c9a23a', [Math.PI * 2 * (1 + 47 / 60) / 12, Math.PI * 2 * 47 / 60]);
+  rr(ctx, gx - 9, g.y - 46, 18, 50, 4); fs(ctx, '#2a1a10', OUTL, 1.4);
+  ctx.strokeStyle = '#c9a23a'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(gx, g.y - 44); ctx.lineTo(gx, g.y - 8); ctx.stroke();
+  circ(ctx, gx, g.y - 6, 5); fs(ctx, '#e8c45a', OUTL, 1.2);
+  // banco de trabajo con lámpara y engranajes
+  const b = R(8, 1), bw = 3 * TILE;
+  rr(ctx, b.x + 2, b.y - 6, bw - 4, TILE + 2, 4); fs(ctx, '#8a5a32', OUTL, 2.2);
+  rr(ctx, b.x, b.y - 14, bw, 12, 3); fs(ctx, '#a8784a', OUTL, 2);
+  [[20, 6, '#c9a23a'], [34, 4, '#b8b8c0'], [70, 7, '#c9a23a'], [86, 3.5, '#b8b8c0']].forEach(([o, r, c]) => drawGear(b.x + o, b.y - 10, r, c, time * (o % 2 ? 1 : -1)));
+  // libreta
+  rr(ctx, b.x + bw - 34, b.y - 22, 22, 14, 2); fs(ctx, '#6a8a5a', OUTL, 1.4);
+  ctx.strokeStyle = '#efe6d0'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(b.x + bw - 30, b.y - 15); ctx.lineTo(b.x + bw - 16, b.y - 15); ctx.stroke();
+  // flexo
+  ctx.strokeStyle = '#3a3a46'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(b.x + 50, b.y - 12); ctx.lineTo(b.x + 42, b.y - 50); ctx.lineTo(b.x + 62, b.y - 64); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(b.x + 52, b.y - 70); ctx.lineTo(b.x + 74, b.y - 64); ctx.lineTo(b.x + 64, b.y - 52); ctx.closePath(); fs(ctx, '#3a6a5a', OUTL, 1.6);
+  return { x: b.x + 66, y: b.y - 50 };
+}
+function drawGear(x, y, r, col, rot) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+  ctx.beginPath();
+  for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, rr2 = i % 2 ? r : r * 1.3; ctx.lineTo(Math.cos(a) * rr2, Math.sin(a) * rr2 * 0.6); }
+  ctx.closePath(); fs(ctx, col, OUTL, 1);
+  ctx.restore();
+}
+function drawLoupe(npc) {
+  const x = npc.x + 6, y = npc.y - 62;
+  circ(ctx, x, y, 5); ctx.fillStyle = 'rgba(200,230,255,.7)'; ctx.fill(); ctx.strokeStyle = '#3a2a1a'; ctx.lineWidth = 1.6; ctx.stroke();
+}
+function drawVitrina(p) {
+  const w = 3 * TILE, x = p.x, y = p.y;
+  ell(ctx, x + w / 2, y + TILE + 4, w / 2 + 4, 7); ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fill();
+  rr(ctx, x + 4, y + 6, w - 8, TILE - 6, 4); fs(ctx, '#5e3f28', OUTL, 2.2);
+  rr(ctx, x + 2, y - 34, w - 4, 42, 4); fs(ctx, 'rgba(200,235,250,.35)', OUTL, 2.2);
+  ctx.fillStyle = '#8a3a4a'; ctx.fillRect(x + 8, y - 2, w - 16, 8);
+  // relojes de bolsillo expuestos
+  [[22, '#b8b8c0'], [w - 22, '#c9a23a']].forEach(([o, c]) => { circ(ctx, x + o, y - 6, 7); fs(ctx, c, OUTL, 1.4); circ(ctx, x + o, y - 6, 4.5); ctx.fillStyle = '#fbf3e2'; ctx.fill(); });
+  if (!bought) {
+    drawGear(x + w / 2, y - 12, 9, '#f2c230', time * 0.6);
+    if (Math.sin(time * 3) > 0.85) sparkles(x + w / 2, y - 14, 1);
+  }
+  ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + 12, y - 28); ctx.lineTo(x + 24, y - 16); ctx.stroke();
+  // cerradura
+  circ(ctx, x + w - 12, y + 16, 3); ctx.fillStyle = '#e8c45a'; ctx.fill();
+}
+function drawCounter(x, y, tiles) {
+  const w = tiles * TILE;
+  ell(ctx, x + w / 2, y + TILE + 4, w / 2 + 6, 8); ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fill();
+  rr(ctx, x + 2, y - 14, w - 4, 20, 5); fs(ctx, '#d6b07a', OUTL, 2.2);
+  rr(ctx, x + 4, y + 4, w - 8, TILE - 2, 4); fs(ctx, '#9a6a3a', OUTL, 2.2);
+  for (let i = 0; i < Math.floor((w - 20) / 44); i++) { rr(ctx, x + 14 + i * 44, y + 12, 34, TILE - 18, 3); ctx.strokeStyle = '#7a5028'; ctx.lineWidth = 1.5; ctx.stroke(); }
+  rr(ctx, x + w - 64, y - 34, 40, 26, 4); fs(ctx, '#c9a23a', OUTL, 2);
+  rr(ctx, x + w - 58, y - 28, 28, 8, 2); fs(ctx, '#3a2a1a', null);
+  if (room.id === 'bakery') {
+    [[40, '#d99a4a'], [70, '#e8b060'], [100, '#d99a4a']].forEach(([o, c]) => { ell(ctx, x + o, y - 10, 12, 6); fs(ctx, c, OUTL, 1.4); });
+    rr(ctx, x + 150, y - 22, 46, 12, 3); fs(ctx, '#f3ecd8', OUTL, 1.4);
+    ctx.fillStyle = '#3a2414'; ctx.font = 'bold 8px Trebuchet MS'; ctx.textAlign = 'center'; ctx.fillText('PAN 1🪙', x + 173, y - 13);
+  } else {
+    wallClock(x + 30, y - 12, 8, 2, '#fbf3e2', '#c9a23a');
+    rr(ctx, x + 50, y - 20, 34, 10, 3); fs(ctx, '#f3ecd8', OUTL, 1.2);
+    ctx.fillStyle = '#3a2414'; ctx.font = 'bold 7px Trebuchet MS'; ctx.textAlign = 'center'; ctx.fillText('REPARACIONES', x + 67, y - 12.5);
+  }
+}
+function drawSack(sk) {
+  const s = 1 + (sk.wob > 0 ? Math.sin(sk.wob * 40) * 0.08 : 0);
+  ctx.save(); ctx.translate(sk.x, sk.y); ctx.scale(s, 1 / s);
+  ell(ctx, 2, 8, 22, 7); ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-19, 6); ctx.quadraticCurveTo(-24, -24, -10, -38); ctx.lineTo(10, -38); ctx.quadraticCurveTo(24, -24, 19, 6); ctx.closePath();
+  fs(ctx, '#ece2cc', OUTL, 2.2);
+  ctx.strokeStyle = '#b89a6a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-11, -34); ctx.lineTo(11, -34); ctx.stroke();
+  ctx.fillStyle = '#b89a6a'; ctx.font = 'bold 9px Trebuchet MS'; ctx.textAlign = 'center'; ctx.fillText('HARINA', 0, -12);
+  if (player.hidden && player.inBush === sk) peekEyes(0, -42);
+  ctx.restore();
+}
+function drawCabinet(c) {
+  const s = 1 + (c.wob > 0 ? Math.sin(c.wob * 40) * 0.05 : 0);
+  ctx.save(); ctx.translate(c.x, c.y); ctx.scale(s, 1 / s);
+  ell(ctx, 2, 8, 26, 7); ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.fill();
+  rr(ctx, -24, -96, 48, 104, 6); fs(ctx, '#6a4226', OUTL, 2.4);
+  rr(ctx, -28, -104, 56, 12, 4); fs(ctx, '#7a5434', OUTL, 2);
+  const hidden = player.hidden && player.inBush === c;
+  rr(ctx, -20, -88, 19, 88, 3); fs(ctx, '#8a5a32', OUTL, 1.6);
+  rr(ctx, 1, -88, 19, 88, 3); fs(ctx, '#8a5a32', OUTL, 1.6);
+  if (hidden) { ctx.fillStyle = '#1a0f08'; ctx.fillRect(-1.5, -80, 3, 70); peekEyes(0, -62, 0.8); }
+  circ(ctx, -4, -44, 2); circ(ctx, 4, -44, 2); ctx.fillStyle = '#e8c45a'; ctx.fill();
+  ctx.restore();
+}
+function peekEyes(x, y, sc = 1) {
+  const blink = Math.sin(time * 3) > 0.95;
+  [-5, 5].forEach(ex => { ell(ctx, x + ex * sc, y, 3.2 * sc, blink ? 0.6 : 3.4 * sc); fs(ctx, '#fff', OUTL, 1.2); if (!blink) { circ(ctx, x + ex * sc + Math.sin(time) * 1.2, y + 0.5, 1.5 * sc); ctx.fillStyle = '#222'; ctx.fill(); } });
+}
+
+// ----- Dormir -----
+function sleep() {
+  state = 'sleep'; sfx('note');
+  const f = $('fade'); f.classList.add('on');
+  setTimeout(() => {
+    if (hour >= 7) day++;
+    hour = 7; resetGuards(); placeByTime(); bubbles.length = 0;
+    addDiary('slept', 'He dormido en un pajar. No es una cama, pero huele a campo.');
+    f.classList.remove('on'); state = 'play';
+    say(player, '¡Buenos días! Qué bien he dormido.', 2.5);
+  }, 1400);
+}
+function searchHay(b) {
+  b.wob = 0.5; sfx('rustle'); leaves(b.x, b.y - 10, 8, '#e6c25a');
+  if (!(b.key && !hasKey) && (hour >= 20 || hour < 6)) { sleep(); return; }
+  if (b.key && !hasKey) {
+    hasKey = true; sfx('note'); emote(player, '!');
+    toast('🗝️ Entre la paja hay algo duro... <b>una llave oxidada</b>. Lleva grabadas dos letras: <b>A.V.</b>', 5000);
+    addDiary('key', 'Encontré una llave oxidada escondida en un pajar del bosque. Tiene grabado «A.V.». ¿Qué abrirá?');
+    addSecret('key');
+  } else if (b.key) say(player, 'Aquí ya no hay nada más.', 1.5);
+  else say(player, 'Solo paja... y un ratón que sale corriendo.', 2);
+}
+function tryDoor() {
+  if (houseOpen) { say(player, 'Ya no queda nada dentro.', 1.5); return; }
+  if (!hasKey) {
+    sfx('no'); say(player, 'Cerrada. Un candado viejo y oxidado.', 2);
+    addDiary('door', 'Hay una casa abandonada al este de la relojería. La puerta tiene un candado oxidado.');
+    return;
+  }
+  houseOpen = true; player.coins += 5; sfx('door'); setTimeout(() => sfx('note'), 600); emote(player, '!');
+  puff(door.x, door.y - 25, 16, '#cfc6b8'); camShake = 0.2;
+  toast('🚪 La llave encaja. Dentro, todo cubierto de polvo... Un retrato: un hombre con <b>tu mismo reloj</b>. Debajo pone: <b>«Adrián Valverde, relojero, 1887»</b>.<br>En un cajón, 5 monedas.', 7500);
+  addDiary('house', 'La casa abandonada era de Adrián Valverde, relojero. ¡A.V.! En su retrato lleva MI reloj... y es de 1887.');
+  addSecret('house');
+}
+function searchHollow() {
+  if (hollowDone) { say(player, 'El hueco está vacío.', 1.5); return; }
+  hollowDone = true; player.coins += 4; sfx('note'); emote(player, '!');
+  const [hx, hy] = ERA.hollow; leaves((hx + .5) * TILE, hy * TILE + 20, 10);
+  toast('🌳 Dentro del tronco hueco: 4 monedas y una página arrancada:<br><i>«El reloj no viaja al pasado: viaja hacia lo que se perdió.» — A.V.</i>', 7000);
+  addDiary('hollow', 'El gato negro me llevó a un árbol hueco. Dentro, una página de A.V.: «El reloj no viaja al pasado: viaja hacia lo que se perdió.»');
+  addSecret('hollow');
+}
+function readWatcherNote() {
+  sfx('note'); emote(player, '!');
+  toast('✉️ Una nota escrita a toda prisa:<br><i>«No eres el único que busca las piezas.»</i>', 5500);
+  addDiary('watcher', 'La figura encapuchada dejó una nota: «No eres el único que busca las piezas.» Alguien más está detrás del reloj.');
+  addSecret('watcher');
+  watcher.note = null;
+}
+
+/* =========================================================
+   ACTUALIZACIÓN
+   ========================================================= */
+function turnTo(e, a, dt, speed = 7) {
+  const d = Math.atan2(Math.sin(a - e.dir), Math.cos(a - e.dir));
+  e.dir += clamp(d, -speed * dt, speed * dt);
+}
+function canSee(e, range, half) {
+  if (player.hidden) return false;
+  const d = dist(e, player);
+  if (d > range) return false;
+  if (d > 34) {
+    const a = Math.atan2(Math.sin(angleTo(e, player) - e.dir), Math.cos(angleTo(e, player) - e.dir));
+    if (Math.abs(a) > half) return false;
+  }
+  return los(e.x, e.y, player.x, player.y);
+}
+function goTo(e, tx, ty, speed, dt) {
+  e.repath -= dt;
+  if (e.repath <= 0) {
+    e.path = findPath(Math.floor(e.x / TILE), Math.floor(e.y / TILE), Math.floor(tx / TILE), Math.floor(ty / TILE));
+    e.repath = 0.35;
+  }
+  let nx = tx, ny = ty;
+  if (e.path && e.path.length) {
+    const [ptx, pty] = e.path[0];
+    nx = (ptx + 0.5) * TILE; ny = (pty + 0.5) * TILE;
+    if (Math.hypot(nx - e.x, ny - e.y) < 6) { e.path.shift(); if (!e.path.length) { nx = tx; ny = ty; } }
+  }
+  const dx = nx - e.x, dy = ny - e.y, d = Math.hypot(dx, dy);
+  if (d > 1) {
+    const s = Math.min(speed * dt, d);
+    moveEnt(e, dx / d * s, dy / d * s);
+    turnTo(e, Math.atan2(dy, dx), dt);
+    e.step += s;
+  }
+  return Math.hypot(tx - e.x, ty - e.y);
+}
+function setState(g, s) { g.state = s; g.repath = 0; g.path = null; }
+
+function updatePlayer(dt) {
+  let mx = 0, my = 0;
+  if (keys['a'] || keys['arrowleft']) mx -= 1;
+  if (keys['d'] || keys['arrowright']) mx += 1;
+  if (keys['w'] || keys['arrowup']) my -= 1;
+  if (keys['s'] || keys['arrowdown']) my += 1;
+  if (stick.id !== null) { mx += stick.x; my += stick.y; }
+  let m = Math.hypot(mx, my);
+  if (m > 1) { mx /= m; my /= m; m = 1; }
+  if ((keys['c'] || keys['control']) && m > 0.5) { mx *= 0.5 / m; my *= 0.5 / m; m = 0.5; }   // de puntillas
+  const input = m > 0.15;
+  player.running = (keys['shift'] || touchRun) && input && player.stamina > 0.02;
+  player.snackT = Math.max(0, (player.snackT || 0) - dt);
+  player.stamina = clamp(player.stamina + (player.running && !player.snackT ? -0.33 : 0.18) * dt, 0, 1);
+  if (fishing && input) { fishing = null; say(player, 'Mejor lo dejo.', 1.2); }
+  // Movimiento con inercia: acelera y frena suave, como un personaje con peso
+  const top = player.running ? 215 : 125 * clamp(m, 0.45, 1);   // con el joystick a medias, anda de puntillas
+  player.sneaking = input && !player.running && m < 0.6;
+  player.vx = player.vx || 0; player.vy = player.vy || 0;
+  const tvx = input ? mx / Math.max(m, 1e-3) * top : 0, tvy = input ? my / Math.max(m, 1e-3) * top : 0;
+  const k = 1 - Math.exp(-dt * (input ? (player.running ? 9 : 12) : 16));
+  player.vx += (tvx - player.vx) * k; player.vy += (tvy - player.vy) * k;
+  const spd = Math.hypot(player.vx, player.vy);
+  if (spd < 4 && !input) { player.vx = player.vy = 0; }
+  const ox = player.x, oy = player.y;
+  if (spd > 0) moveEnt(player, player.vx * dt, player.vy * dt);
+  const moved = Math.hypot(player.x - ox, player.y - oy);
+  if (moved < spd * dt * 0.3) { player.vx *= 0.5; player.vy *= 0.5; }       // contra una pared: no "patina"
+  if (player.wasInput && !input && spd > 90) player.land = 0.22;            // frenazo: pequeño aplastamiento
+  player.wasInput = input;
+  player.moving = moved > 0.05 * 60 * dt;
+  if (input && !(player.spin > 0)) turnTo(player, Math.atan2(my, mx), dt, 16);
+  player.step += moved * (player.sneaking ? 0.75 : 1);
+  player.lean = (player.lean || 0) + ((input ? clamp(player.vx / 215, -1, 1) * (player.running ? 0.16 : 0.07) : 0) - (player.lean || 0)) * Math.min(1, dt * 10);
+  player.land = Math.max(0, (player.land || 0) - dt);
+  if (player.moving && !player.hidden && !player.sneaking) {   // de puntillas no hace ruido
+    player.footT = (player.footT || 0) - dt * (player.running ? 1.7 : 1);
+    if (player.footT <= 0) { player.footT = 0.27; const t = map[Math.floor(player.y / TILE)][Math.floor(player.x / TILE)]; footstep(t === ROAD || t === PLAZA || t === BRIDGE); }
+  }
+  if (player.running) { player.dustT -= dt; if (player.dustT <= 0) { player.dustT = 0.07; emit('dust', player.x + (Math.random() - .5) * 10, player.y + 8, { vx: -mx * 30, vy: -10, life: 0.5, size: 5 }); } }
+  player.stealT = Math.max(0, player.stealT - dt);
+  const bush = scene === 'town' ? bushes.find(b => dist(b, player) < 19) || null : null;
+  if (bush && !player.inBush) { bush.wob = 0.5; sfx('rustle'); leaves(bush.x, bush.y - 10, 5, bush.type === 'hay' ? '#e6c25a' : '#5aa64e'); }
+  player.inBush = bush; player.hidden = !!bush;
+  if (bush && player.moving && Math.random() < 0.05) bush.wob = Math.max(bush.wob, 0.2);
+  if (scene === 'town') for (const c of coins) if (!c.taken && dist(c, player) < 22) { c.taken = true; player.coins += 1; sfx('coin'); sparkles(c.x, c.y - 6, 6); say(player, '+1 🪙', 1); }
+}
+
+// De noche los guardias ven menos... salvo si estás bajo una farola
+function guardView(g) {
+  const chasing = g.state === 'chase';
+  let range = chasing ? 290 : 220;
+  if (!litAt(player)) range *= 1 - darkness() * 0.42;
+  return [range, chasing ? 0.95 : 0.62];
+}
+function updateGuard(g, dt) {
+  const chasing = g.state === 'chase';
+  const [range, half] = guardView(g);
+  const sees = canSee(g, range, half);
+  const d = dist(g, player);
+  const suspicious = !player.disguised || player.stealT > 0 || (player.running && d < 180 && !job.active && !player.inv.suit);
+
+  if (!chasing) {
+    if (sees && suspicious) {
+      const close = 1 + Math.max(0, (220 - d) / 220);
+      const rate = !player.disguised ? 1.5 : (player.stealT > 0 ? 3 : 1.1);
+      g.alert = Math.min(1, g.alert + dt * rate * close);
+      g.lastSeen = { x: player.x, y: player.y };
+      if (g.alert >= 1) {
+        setState(g, 'chase'); g.lost = 0; g.hop = 0.35; emote(g, '!');
+        say(g, pick(['¡Alto ahí!', '¡Eh, tú!', '¡Detente, granuja!'])); sfx('alert');
+        if (!player.disguised) addDiary('stares', 'Los guardias no me quitan ojo. Con esta ropa llamo demasiado la atención.');
+      }
+    } else g.alert = Math.max(0, g.alert - dt * 0.3);
+  }
+
+  switch (g.state) {
+    case 'patrol': {
+      const wp = g.wps[g.wi];
+      if (g.alert > 0.15) { if (g.lastSeen) turnTo(g, angleTo(g, g.lastSeen), dt, 5); }
+      else if (goTo(g, wp.x, wp.y, 65, dt) < 8) g.wi = (g.wi + 1) % g.wps.length;
+      break;
+    }
+    case 'investigate':
+      if (goTo(g, g.target.x, g.target.y, 105, dt) < 24) { setState(g, 'search'); g.timer = 3.5; emote(g, '?', 1.5); }
+      break;
+    case 'chase':
+      if (sees) { g.lastSeen = { x: player.x, y: player.y }; g.lost = 0; } else g.lost += dt;
+      goTo(g, g.lastSeen.x, g.lastSeen.y, 150, dt);
+      if (d < 24 && !player.hidden) { caught(g); return; }
+      if (g.lost > 2.5) { setState(g, 'search'); g.timer = 4; g.alert = 0.6; emote(g, '?', 1.5); say(g, '¿Dónde se ha metido?'); }
+      break;
+    case 'search':
+      g.dir += dt * 2.2; g.timer -= dt;
+      if (g.timer <= 0) {
+        let bi = 0, bd = Infinity;
+        g.wps.forEach((w, i) => { const dd = dist(w, g); if (dd < bd) { bd = dd; bi = i; } });
+        g.wi = bi; g.alert = 0; setState(g, 'patrol');
+        say(g, pick(['Habrá sido el viento...', 'Bah, nada.', 'Qué raro...']));
+      }
+      break;
+  }
+}
+function reportSuspect(x, y) {
+  let best = null, bd = 520;
+  for (const g of guards) { if (g.state === 'chase') continue; const d = Math.hypot(g.x - x, g.y - y); if (d < bd) { bd = d; best = g; } }
+  if (best) { best.target = { x, y }; best.alert = Math.max(best.alert, 0.5); setState(best, 'investigate'); emote(best, '?'); say(best, '¿Qué pasa por ahí?'); }
+}
+function villagerAlarm(v) {
+  v.cool = 9; v.wait = 1.5; v.dir = angleTo(v, player); v.hop = 0.35; v.raise = 1.3; emote(v, '!');
+  say(v, player.disguised ? '¡Al ladrón!' : pick(['¡Qué pintas más raras!', '¿Y esa ropa?', '¡Un forastero!', '¡Guardia, mire eso!']));
+  sfx('hey'); reportSuspect(player.x, player.y);
+  if (!player.disguised) addDiary('stares', 'La gente me señala y avisa a los guardias. Con esta ropa llamo demasiado la atención.');
+}
+function pickVillagerTarget(v) {
+  const pz = ERA.plaza;
+  v.tx = (pz.x + 0.8 + Math.random() * (pz.w - 1.6)) * TILE; v.ty = (pz.y + 0.8 + Math.random() * (pz.h - 1.6)) * TILE;
+}
+function updateVillager(v, dt) {
+  v.cool -= dt;
+  const home = doorPos(ERA.villagers[v.idx].home);
+  if (isNight()) {                       // de noche, cada vecino se va a su casa
+    if (!v.inside && goTo(v, home.x, home.y, 60, dt) < 12) { v.inside = true; if (dist(v, player) < 300) sfx('door'); }
+    return;
+  }
+  if (v.inside) { v.inside = false; Object.assign(v, home); v.dir = Math.PI / 2; pickVillagerTarget(v); v.wait = 0; }
+  v.wait -= dt;
+  if (v.wait <= 0 && goTo(v, v.tx, v.ty, 40, dt) < 8) { v.wait = 1 + Math.random() * 3; pickVillagerTarget(v); }
+  const suspicious = !player.disguised || player.stealT > 0;
+  if (v.cool <= 0 && suspicious && canSee(v, 170, 0.8)) villagerAlarm(v);
+}
+// Gato negro: huye de ti por un sendero hasta el árbol hueco
+function updateCat(dt) {
+  if (cat.moving) {
+    const wp = cat.wps[cat.wi + 1];
+    if (Math.random() < 0.3) emit('dust', cat.x, cat.y + 6, { life: 0.4, size: 3 });
+    if (goTo(cat, wp.x, wp.y, 125, dt) < 6) { cat.wi++; cat.moving = false; cat.dir = cat.wi === cat.wps.length - 1 ? -Math.PI / 2 : Math.PI; }
+  } else if (cat.wi < cat.wps.length - 1 && dist(cat, player) < 110) {
+    cat.moving = true; cat.repath = 0; sfx('meow'); say(cat, 'Miau.', 1.2);
+    if (!cat.seen) { cat.seen = true; addDiary('cat', 'Un gato negro me miraba fijamente. Cuando me acerqué, salió corriendo hacia el bosque.'); }
+  }
+}
+// Figura encapuchada: te observa de lejos y desaparece si te acercas
+function updateWatcher(dt) {
+  if (watcher.gone) return;
+  if (!watcher.fading && !isNight()) { watcher.alpha = Math.max(0, watcher.alpha - dt); return; }   // solo aparece de noche
+  if (watcher.cool > 0) { watcher.cool -= dt; return; }
+  const d = dist(watcher, player);
+  watcher.dir = angleTo(watcher, player);
+  if (watcher.fading) {
+    watcher.alpha -= dt * 2.5;
+    if (watcher.alpha <= 0) {
+      watcher.fading = false; watcher.alpha = 0; watcher.i++;
+      if (watcher.i === 1) addDiary('hooded1', 'Una figura encapuchada me observaba de lejos. Cuando me acerqué, se esfumó.');
+      if (watcher.i >= ERA.watcherSpots.length) { watcher.gone = true; watcher.note = { x: watcher.x, y: watcher.y + 4 }; addDiary('hooded3', 'La figura encapuchada otra vez. Esta vez ha dejado caer algo al desaparecer.'); return; }
+      watcher.cool = 15; Object.assign(watcher, P(ERA.watcherSpots[watcher.i]));
+    }
+    return;
+  }
+  if (d < 330 && los(watcher.x, watcher.y, player.x, player.y)) watcher.alpha = Math.min(1, watcher.alpha + dt * 1.5);
+  if (d < 165 && watcher.alpha > 0.3) { watcher.fading = true; sfx('puff'); puff(watcher.x, watcher.y - 30, 14, '#3a3446'); }
+}
+function updateClock(dt) {
+  hour += dt * 24 / DAY_SECONDS;
+  if (hour >= 24) { hour -= 24; day++; }
+  if (hour >= 21 && flags.nightDay !== day) {
+    flags.nightDay = day;
+    addDiary('night', 'Ha anochecido. Las calles se vacían, el relojero cierra... y los guardias encienden sus faroles.');
+  }
+  if (hour >= 22.5 && !flags.sleepy) { flags.sleepy = true; say(player, 'Qué sueño... necesito un sitio blandito donde dormir.', 3); }
+  if (job.active && hour >= 12 && hour < 20) {
+    job.active = false; job.doneDay = day;
+    toast('🕛 Mediodía... el pan ya no está recién hecho. Hoy no hay paga extra.', 4000);
+  }
+}
+function update(dt) {
+  time += dt;
+  updateClock(dt);
+  updatePlayer(dt);
+  if (scene !== 'town') {
+    updateRoom(dt);
+    for (let i = bubbles.length - 1; i >= 0; i--) { bubbles[i].t -= dt; if (bubbles[i].t <= 0) bubbles.splice(i, 1); }
+    tension += ((roomGuard && roomGuard.rstate === 'chase' ? 1 : 0) - tension) * Math.min(1, dt * 2);
+    return;
+  }
+  if (fishing) updateFishing(dt);
+  updateApples();
+  if (flags.stolePiece && !flags.stoleDone && !guards.some(g => g.state === 'chase')) {
+    flags.stoleDone = true;
+    addDiary('piece1_stolen', 'He robado la pieza de la vitrina del relojero y he escapado. El reloj ha vuelto a hacer tic-tac. No me siento muy orgulloso.');
+    setTimeout(showWin, 900);
+  }
+  updateCat(dt);
+  updateWatcher(dt);
+  for (const g of guards) { updateGuard(g, dt); if (state !== 'play') return; }
+  for (const v of villagers) updateVillager(v, dt);
+  for (const b of baskets) if (!b.full) { b.t -= dt; if (b.t <= 0) b.full = true; }
+  for (let i = bubbles.length - 1; i >= 0; i--) { bubbles[i].t -= dt; if (bubbles[i].t <= 0) bubbles.splice(i, 1); }
+  const target = guards.some(g => g.state === 'chase') ? 1 : 0;
+  tension += (target - tension) * Math.min(1, dt * (target ? 4 : 0.6));
+  smokeT -= dt;
+  if (smokeT <= 0) { smokeT = 0.45; for (const c of chimneys) emit('smoke', c.x + (Math.random() - .5) * 4, c.y, { vx: 6, vy: -22, life: 2.6, size: 5 }); }
+}
+// Animaciones que siguen aunque el juego esté en pausa (p. ej. al ser atrapado)
+function tickAnims(dt) {
+  const ents = [player, ...guards, ...villagers, clockmaker, baker, shopkeeper, fruitseller, cat, watcher];
+  if (room) for (const h of room.hides) if (h.wob > 0) h.wob = Math.max(0, h.wob - dt);
+  for (const e of ents) {
+    for (const k of ['hop', 'shake', 'reach', 'spin', 'raise']) if (e[k] > 0) e[k] = Math.max(0, e[k] - dt);
+    if (e.spin > 0) e.dir += dt * 24;
+    if (e.emote) { e.emote.t -= dt; if (e.emote.t <= 0) e.emote = null; }
+  }
+  for (const b of bushes) if (b.wob > 0) b.wob = Math.max(0, b.wob - dt);
+  for (const b of baskets) if (b.wob > 0) b.wob = Math.max(0, b.wob - dt);
+  camShake = Math.max(0, camShake - dt);
+  updateParts(dt);
+}
+
+/* =========================================================
+   PANTALLAS
+   ========================================================= */
+function showScreen(html) { const s = $('screen'); s.classList.remove('intro'); s.innerHTML = `<div class="card">${html}</div>`; s.style.display = 'flex'; }
+function hideScreen() { $('screen').style.display = 'none'; }
+// ---------- GUARDAR / CARGAR PARTIDA ----------
+const SAVE_KEY = 'thelostwatch_save_v1';
+function readSave() { try { const d = JSON.parse(localStorage.getItem(SAVE_KEY)); return d && d.v === 1 ? d : null; } catch (e) { return null; } }
+function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* sin almacenamiento */ } }
+function saveGame() {
+  if (!player || state === 'intro') return;
+  const data = {
+    v: 1, date: Date.now(),
+    player: { x: scene === 'town' ? player.x : roomReturn.x, y: scene === 'town' ? player.y : roomReturn.y, coins: player.coins, disguised: player.disguised, dir: player.dir },
+    pieces, bought, diary, secrets: [...secrets], hasKey, houseOpen, hollowDone, told: !!clockmaker.toldValverde,
+    cat: { wi: cat.wi, x: cat.x, y: cat.y, seen: cat.seen },
+    watcher: { i: watcher.i, gone: watcher.gone, note: watcher.note, x: watcher.x, y: watcher.y },
+    coins: coins.map(c => c.taken), baskets: baskets.map(b => [b.full, Math.round(b.t)]),
+    hour, day, job, flags, inv: player.inv, apples: apples.map(a => a.takenDay),
+  };
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch (e) { return; }
+  const ic = $('saveIcon'); ic.classList.add('on'); setTimeout(() => ic.classList.remove('on'), 1200);
+}
+function loadGame() {
+  const d = readSave(); if (!d) return false;
+  initWorld();
+  Object.assign(player, d.player);
+  pieces = d.pieces; bought = d.bought; diary = d.diary || []; secrets = new Set(d.secrets);
+  hasKey = d.hasKey; houseOpen = d.houseOpen; hollowDone = d.hollowDone; clockmaker.toldValverde = d.told;
+  Object.assign(cat, d.cat); cat.moving = false;
+  Object.assign(watcher, d.watcher); watcher.alpha = 0; watcher.fading = false;
+  d.coins.forEach((t, i) => { if (coins[i]) coins[i].taken = t; });
+  d.baskets.forEach(([f, t], i) => { if (baskets[i]) { baskets[i].full = f; baskets[i].t = t; } });
+  if (d.hour !== undefined) { hour = d.hour; day = d.day; job = d.job; flags = d.flags || {}; }
+  if (d.inv) Object.assign(player.inv, d.inv);
+  if (d.apples) d.apples.forEach((t, i) => { if (apples[i]) apples[i].takenDay = t; });
+  placeByTime();
+  return true;
+}
+
+function startPlay() {
+  hideScreen(); state = 'play'; setDuck(1);
+  addDiary('start', 'Le di cuerda al viejo reloj del desván y todo se volvió blanco. He despertado en un bosque. El reloj se ha parado.');
+  toast(`📓 Tu diario guarda lo que descubres. ${isTouch ? 'Tócalo arriba' : 'Pulsa J'} para leerlo.`, 4500);
+}
+// Botón que pide confirmación con un segundo toque
+function confirmBtn(el, question, action) {
+  el.onclick = () => { if (!el.dataset.sure) { el.dataset.sure = 1; el.textContent = question; el.classList.add('danger'); return; } action(); };
+}
+// ---------- LOGO ANIMADO ----------
+const LOGO_FONT = "'Palatino Linotype','Book Antiqua',Palatino,Georgia,serif";
+const logoKid = { x: 0, y: 0, dir: Math.PI / 2, step: 0, seed: 3, r: 11 };
+function drawLogo(g, W, H) {
+  const main = ctx; ctx = g;
+  g.clearRect(0, 0, W, H);
+  const cx = W / 2 - 20, cy = 140, R0 = 92;
+  // halo dorado
+  const halo = g.createRadialGradient(cx, cy, 20, cx, cy, 190);
+  halo.addColorStop(0, 'rgba(255,214,120,.55)'); halo.addColorStop(1, 'rgba(255,214,120,0)');
+  g.fillStyle = halo; g.fillRect(0, 0, W, H);
+  // engranajes flotando al fondo
+  [[cx - 150, 70, 22, 0.4], [cx + 165, 48, 16, -0.6], [cx - 125, 205, 14, 0.8], [cx + 190, 190, 11, -1]].forEach(([x, y, r, sp]) => {
+    g.globalAlpha = 0.35; drawGear(x, y + Math.sin(time + x) * 4, r, '#c9a23a', time * sp); g.globalAlpha = 1;
+  });
+  // el chico asomando por detrás del reloj, saludando
+  g.save(); g.translate(cx + 124, cy + 86); g.scale(1.65, 1.65);
+  logoKid.raise = 1; logoKid.dir = Math.PI / 2 + Math.sin(time * 0.8) * 0.25;
+  drawPerson(logoKid, LOOKS.modern);
+  g.restore();
+  // cadena
+  g.strokeStyle = '#b8902a'; g.lineWidth = 3;
+  for (let i = 0; i < 14; i++) {
+    const t = i / 13, x = cx - 20 - t * 150, y = cy - R0 - 30 + Math.sin(t * Math.PI) * 70 + Math.sin(time * 1.5 + t * 3) * 4;
+    g.beginPath(); g.ellipse(x, y, 6, 4, t * 2, 0, Math.PI * 2); g.stroke();
+  }
+  // corona y argolla
+  circ(g, cx, cy - R0 - 26, 13); g.lineWidth = 6; g.strokeStyle = OUTL; g.stroke(); g.lineWidth = 3.5; g.strokeStyle = '#e8c45a'; g.stroke();
+  rr(g, cx - 11, cy - R0 - 16, 22, 18, 4); fs(g, '#e8c45a', OUTL, 2.4);
+  // caja del reloj
+  const rim = g.createLinearGradient(cx - R0, cy - R0, cx + R0, cy + R0);
+  rim.addColorStop(0, '#fff0a8'); rim.addColorStop(0.45, '#e8b83a'); rim.addColorStop(1, '#9a6a1a');
+  circ(g, cx, cy, R0 + 8); fs(g, rim, OUTL, 3.5);
+  circ(g, cx, cy, R0 - 2); fs(g, '#fbf3e2', OUTL, 2);
+  const face = g.createRadialGradient(cx - 30, cy - 30, 10, cx, cy, R0);
+  face.addColorStop(0, 'rgba(255,255,255,.7)'); face.addColorStop(1, 'rgba(230,210,170,.5)');
+  circ(g, cx, cy, R0 - 2); g.fillStyle = face; g.fill();
+  // números
+  g.fillStyle = '#4a3020'; g.font = `bold 17px ${LOGO_FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  ['XII', 'I', 'II', 'III', 'IIII', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'].forEach((n, i) => {
+    const a = i / 12 * Math.PI * 2 - Math.PI / 2;
+    g.font = `bold ${i % 3 ? 12 : 17}px ${LOGO_FONT}`;
+    g.fillText(n, cx + Math.cos(a) * (R0 - 20), cy + Math.sin(a) * (R0 - 20));
+  });
+  // agujas girando al revés (viaje en el tiempo)
+  const mA = -time * 1.4, hA = -time * 0.12;
+  g.strokeStyle = '#2a1a10'; g.lineCap = 'round';
+  g.lineWidth = 6; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.sin(hA) * 42, cy - Math.cos(hA) * 42); g.stroke();
+  g.lineWidth = 3.5; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.sin(mA) * 66, cy - Math.cos(mA) * 66); g.stroke();
+  circ(g, cx, cy, 6); fs(g, '#c9a23a', OUTL, 2);
+  // brillo del cristal
+  g.save(); circ(g, cx, cy, R0 - 2); g.clip();
+  g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.ellipse(cx - 34, cy - 44, 42, 16, -0.6, 0, Math.PI * 2); g.fill();
+  g.restore();
+  // la mano del chico agarrando el borde del reloj
+  circ(g, cx + R0 + 2, cy + 18, 9); fs(g, LOOKS.modern.skin, OUTL, 2.2);
+  // destellos
+  for (let i = 0; i < 5; i++) {
+    const a = time * 0.5 + i * 1.26, k = (Math.sin(time * 3 + i * 2) + 1) / 2;
+    const x = cx + Math.cos(a) * (R0 + 34), y = cy + Math.sin(a) * (R0 + 26);
+    g.fillStyle = `rgba(255,240,170,${k})`; g.beginPath();
+    for (let j = 0; j < 8; j++) { const r = j % 2 ? 2 : 7 * k + 2, b = j / 8 * Math.PI * 2; g.lineTo(x + Math.cos(b) * r, y + Math.sin(b) * r); }
+    g.fill();
+  }
+  // título
+  g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  g.font = `italic bold 30px ${LOGO_FONT}`;
+  g.lineWidth = 6; g.strokeStyle = '#3a2414'; g.strokeText('The Lost', W / 2, H - 70);
+  g.fillStyle = '#fbeed2'; g.fillText('The Lost', W / 2, H - 70);
+  const bounce = Math.sin(time * 2) * 2;
+  g.font = `bold 66px ${LOGO_FONT}`;
+  const tg = g.createLinearGradient(0, H - 66, 0, H - 14);
+  tg.addColorStop(0, '#fff3b0'); tg.addColorStop(0.5, '#f2c230'); tg.addColorStop(1, '#b87a10');
+  g.fillStyle = 'rgba(40,20,5,.45)'; g.fillText('WATCH', W / 2 + 3, H - 12 + 5 + bounce);
+  g.lineWidth = 10; g.lineJoin = 'round'; g.strokeStyle = '#3a2414'; g.strokeText('WATCH', W / 2, H - 12 + bounce);
+  g.fillStyle = tg; g.fillText('WATCH', W / 2, H - 12 + bounce);
+  g.lineWidth = 1.5; g.strokeStyle = 'rgba(255,255,255,.6)'; g.strokeText('WATCH', W / 2, H - 14 + bounce);
+  ctx = main;
+}
+function startLogo() {
+  const c = $('logoCv'); if (!c) return;
+  const W = 440, H = 340, k = Math.min(window.devicePixelRatio || 1, 2);
+  c.width = W * k; c.height = H * k;
+  const g = c.getContext('2d');
+  const frame = () => {
+    if (!document.body.contains(c)) return;
+    g.setTransform(k, 0, 0, k, 0, 0); drawLogo(g, W, H);
+    requestAnimationFrame(frame);
+  };
+  frame();
+}
+function showIntro() {
+  state = 'intro'; setDuck(0.6);
+  const d = readSave();
+  showScreen(`
+    <canvas id="logoCv" aria-label="The Lost Watch"></canvas>
+    <p class="sub">Capítulo 1 · ${ERA.name}</p>
+    <p class="story">Encontraste un viejo reloj de bolsillo en el desván.<br>Le diste cuerda... y todo cambió.</p>
+    ${d ? `<button id="contGame" class="big">▶ Continuar</button><p class="savedinfo">Día ${d.day || 1} · 🪙 ${d.player.coins} · ⌚ ${d.pieces}/${TOTAL_PIECES} · 🔍 ${d.secrets.length}/${ERA.secretsTotal}</p>` : ''}
+    <button id="newGame" class="${d ? 'secondary' : 'big'}">${d ? 'Nueva partida' : '▶ Jugar'}</button>
+    <details class="controls"><summary>🎮 Controles</summary>
+      <b>PC:</b> WASD / flechas · <b>Mayús</b> correr · <b>C</b> de puntillas · <b>E</b> / <b>Espacio</b> interactuar · <b>J</b> diario · <b>M</b> mapa · <b>Esc</b> pausa<br>
+      <b>Móvil:</b> arrastra a la izquierda para moverte (poco = de puntillas) · 🏃 correr · ✋ interactuar · 📓 diario · ⏸ pausa
+    </details>`);
+  $('screen').classList.add('intro');
+  startLogo();
+  if (d) $('contGame').onclick = () => { audioInit(); sfx('note'); loadGame(); hideScreen(); state = 'play'; setDuck(1); toast('💾 Partida cargada', 1800); };
+  const start = () => { audioInit(); sfx('note'); clearSave(); initWorld(); startPlay(); };
+  if (d) confirmBtn($('newGame'), '¿Seguro? Se borrará tu partida', start); else $('newGame').onclick = start;
+}
+
+// ---------- MENÚ DE PAUSA ----------
+function openPause() {
+  if (state !== 'play') return;
+  state = 'pause'; setDuck(0.35);
+  showScreen(`
+    <h2>⏸ Pausa</h2>
+    <div class="settings">
+      <label>🎵 Música <input type="range" id="volMusic" min="0" max="1" step="0.05" value="${settings.music}"></label>
+      <label>🔊 Efectos <input type="range" id="volSfx" min="0" max="1" step="0.05" value="${settings.sfx}"></label>
+    </div>
+    <button id="resumeBtn">▶ Continuar</button><br>
+    <button id="saveBtn" class="secondary">💾 Guardar partida</button>
+    <button id="fsBtn" class="secondary">⛶ Pantalla completa</button><br>
+    <button id="menuBtn" class="secondary">🏠 Menú principal</button>
+    <button id="restartBtn" class="secondary">↺ Reiniciar partida</button>
+    <p class="savedinfo">💾 También se guarda sola al completar una misión.</p>`);
+  $('saveBtn').onclick = () => { saveGame(); sfx('note'); $('saveBtn').textContent = '✔ Partida guardada'; };
+  $('volMusic').oninput = e => { settings.music = +e.target.value; applyVolumes(); saveSettings(); };
+  $('volSfx').oninput = e => { settings.sfx = +e.target.value; applyVolumes(); saveSettings(); };
+  $('volSfx').onchange = () => sfx('coin');
+  $('resumeBtn').onclick = closePause;
+  $('fsBtn').onclick = () => { const el = document.documentElement; if (document.fullscreenElement) document.exitFullscreen(); else if (el.requestFullscreen) el.requestFullscreen().catch(() => {}); };
+  confirmBtn($('menuBtn'), '¿Salir? Lo no guardado se perderá', showIntro);
+  confirmBtn($('restartBtn'), '¿Seguro? Perderás todo el progreso', () => { clearSave(); initWorld(); startPlay(); });
+}
+function closePause() { if (state !== 'pause') return; hideScreen(); state = 'play'; setDuck(1); }
+$('btnPause').addEventListener('click', () => state === 'pause' ? closePause() : openPause());
+$('btnMap').addEventListener('click', openMap);
+function caught(g) {
+  state = 'caught'; sfx('caught');
+  player.shake = 0.7; g.hop = 0.35; emote(g, '!'); camShake = 0.45;
+  g.dir = angleTo(g, player); player.dir = angleTo(player, g);
+  setTimeout(showCaught, 800);
+}
+function showCaught() {
+  const lost = Math.ceil(player.coins / 2);
+  showScreen(`
+    <h2>🚨 ¡Te han pillado!</h2>
+    <p>Te llevan a la comisaría y te sueltan con una advertencia.</p>
+    <p>Te quitan ${player.disguised ? 'la ropa y ' : ''}<b>${lost}</b> monedas.</p>
+    <button id="contBtn">Continuar</button>`);
+  $('contBtn').onclick = () => {
+    if (scene !== 'town') exitScene();
+    if (flags.stolePiece && !flags.stoleDone) {
+      flags.stolePiece = false; flags.clockKey = false; pieces = 0; bought = false;
+      addDiary('piece_taken', 'Me pillaron con la pieza robada. Me la han quitado... y la llavecita también.');
+    }
+    player.coins -= lost; player.disguised = false; player.stealT = 0;
+    const j = P(ERA.jail); player.x = j.x; player.y = j.y; player.stamina = 1; player.dir = Math.PI / 2;
+    resetGuards(); bubbles.length = 0;
+    addDiary('caught', 'Me han pillado y me han quitado parte de lo que tenía. Tengo que ser más discreto.');
+    hideScreen(); state = 'play';
+  };
+}
+function showWin() {
+  $('diary').style.display = 'none';
+  state = 'win';
+  showScreen(`
+    <h2>⌚ Pieza 1 de ${TOTAL_PIECES}</h2>
+    <p>El reloj vuelve a hacer <i>tic-tac</i>. Las agujas giran solas, cada vez más rápido...</p>
+    <p>Secretos descubiertos: <b>${secrets.size}/${ERA.secretsTotal}</b></p>
+    <p class="sub">Fin del prototipo.</p>
+    <button id="keepBtn">Seguir explorando</button><button id="againBtn">Jugar de nuevo</button>`);
+  saveGame();
+  $('keepBtn').onclick = () => { hideScreen(); state = 'play'; };
+  confirmBtn($('againBtn'), '¿Seguro? Empezarás desde cero', () => { clearSave(); initWorld(); hideScreen(); startPlay(); });
+}
+
+/* =========================================================
+   DIBUJO
+   ========================================================= */
+const cv = $('game'); let ctx = cv.getContext('2d');
+let vw = 0, vh = 0, zoom = 1, dpr = 1;
+function resize() {
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
+  zoom = clamp(Math.min(innerWidth, innerHeight) / 520, 0.72, 1.35);
+  vw = innerWidth / zoom; vh = innerHeight / zoom;
+}
+addEventListener('resize', resize);
+
+function drawWater(x0, x1, y0, y1) {
+  if (45 < x0 || 45 > x1) return;
+  ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+  for (let ty = y0; ty <= y1; ty++) {
+    if (map[ty][45] !== WATER) continue;
+    const x = 45 * TILE, y = ty * TILE, o = Math.sin(time * 2 + ty) * 5;
+    ctx.beginPath(); ctx.moveTo(x + 9 + o, y + 12); ctx.lineTo(x + 19 + o, y + 12); ctx.moveTo(x + 18 - o, y + 29); ctx.lineTo(x + 30 - o, y + 29); ctx.stroke();
+  }
+}
+function drawClothesline() {
+  const lx = line.x, ly = line.y;
+  [-62, 58].forEach(o => { rr(ctx, lx + o, ly - 44, 5, 48, 2); fs(ctx, '#7a5232'); });
+  ctx.strokeStyle = '#f5efe0'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(lx - 60, ly - 42); ctx.quadraticCurveTo(lx, ly - 32, lx + 60, ly - 42); ctx.stroke();
+  const clothes = player.disguised ? [['#f3ecd8', 's'], ['#a9c3dc', 't']] : [['#f3ecd8', 's'], ['#7a5a40', 'v'], ['#5a4632', 'c'], ['#a9c3dc', 't']];
+  clothes.forEach(([c, k], i) => {
+    const cx = lx - 40 + i * 26, cy = ly - 38 + Math.abs(cx - lx) * -0.08 + 6;
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(Math.sin(time * 2.5 + i) * 0.12);
+    if (k === 'c') { ell(ctx, 0, 5, 9, 5); fs(ctx, c); ell(ctx, 3, 8, 7, 2.5); fs(ctx, shade(c, -0.2)); }
+    else { ctx.beginPath(); ctx.moveTo(-9, 0); ctx.lineTo(9, 0); ctx.lineTo(12, 6); ctx.lineTo(7, 7); ctx.lineTo(7, 19); ctx.lineTo(-7, 19); ctx.lineTo(-7, 7); ctx.lineTo(-12, 6); ctx.closePath(); fs(ctx, c); if (k === 'v') { ctx.fillStyle = '#efe6d0'; ctx.fillRect(-2, 1, 4, 17); } }
+    ctx.fillStyle = '#c8a26a'; ctx.fillRect(-1.5, -3, 3, 5);
+    ctx.restore();
+  });
+}
+function drawGroundProps() {
+  // nota
+  ctx.save(); ctx.translate(note.x, note.y); ctx.rotate(0.3 + Math.sin(time * 3) * 0.05);
+  rr(ctx, -10, -7, 20, 14, 2); fs(ctx, '#f7f0dc', OUTL, 1.4);
+  ctx.strokeStyle = '#a89a8a'; ctx.lineWidth = 1; [-2, 2].forEach(y => { ctx.beginPath(); ctx.moveTo(-6, y); ctx.lineTo(6, y); ctx.stroke(); });
+  ctx.restore();
+  // piedra
+  ell(ctx, stone.x + 3, stone.y + 9, 18, 6); ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fill();
+  ctx.beginPath(); ctx.moveTo(stone.x - 17, stone.y + 8); ctx.quadraticCurveTo(stone.x - 19, stone.y - 14, stone.x - 2, stone.y - 18); ctx.quadraticCurveTo(stone.x + 18, stone.y - 15, stone.x + 17, stone.y + 8); ctx.closePath(); fs(ctx, '#a3a7af', OUTL, 2);
+  ell(ctx, stone.x - 5, stone.y - 9, 7, 4); ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fill();
+  ctx.strokeStyle = '#6f7380'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(stone.x - 8, stone.y - 2); ctx.lineTo(stone.x - 5, stone.y - 8); ctx.lineTo(stone.x - 2, stone.y - 2); ctx.moveTo(stone.x + 2, stone.y - 8); ctx.lineTo(stone.x + 5, stone.y - 2); ctx.lineTo(stone.x + 8, stone.y - 8); ctx.stroke();
+  // cestas (solo con el mercado abierto)
+  if (inHours(ERA.hours.market)) for (const b of baskets) {
+    const s = 1 + (b.wob > 0 ? Math.sin(b.wob * 40) * 0.08 : 0);
+    ctx.save(); ctx.translate(b.x, b.y); ctx.scale(s, 1 / s);
+    ell(ctx, 2, 10, 17, 5); ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fill();
+    if (b.full) {
+      ell(ctx, -5, -6, 8, 5, -0.3); fs(ctx, '#e3a853', OUTL, 1.4); ell(ctx, 5, -7, 8, 5, 0.3); fs(ctx, '#d9963f', OUTL, 1.4);
+      circ(ctx, 1, -3, 4); fs(ctx, '#d6453a', OUTL, 1.2); ctx.fillStyle = '#4f9a47'; ell(ctx, 3, -7, 2, 1, 0.5); ctx.fill();
+    }
+    ctx.beginPath(); ctx.moveTo(-15, -2); ctx.lineTo(15, -2); ctx.lineTo(11, 10); ctx.lineTo(-11, 10); ctx.closePath(); fs(ctx, '#c08a4a', OUTL, 1.6);
+    ctx.strokeStyle = '#8a5f30'; ctx.lineWidth = 1; for (let k = -9; k <= 9; k += 4.5) { ctx.beginPath(); ctx.moveTo(k, 0); ctx.lineTo(k * 0.8, 9); ctx.stroke(); }
+    rr(ctx, -16, -4, 32, 4, 2); fs(ctx, '#a0703a', OUTL, 1.2);
+    ctx.restore();
+  }
+  drawApples();
+  // monedas girando
+  for (const c of coins) if (!c.taken) {
+    const yy = c.y + Math.sin(time * 4 + c.x) * 2 - 6, sx = Math.abs(Math.cos(time * 3 + c.x));
+    ell(ctx, c.x, c.y + 6, 6, 2.5); ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fill();
+    ell(ctx, c.x, yy, 7 * sx + 1, 7); fs(ctx, '#f2c230', '#a07810', 1.6);
+    ell(ctx, c.x - 2 * sx, yy - 2, 2 * sx + 0.3, 3); ctx.fillStyle = '#fff6c0'; ctx.fill();
+  }
+  // nota de la figura encapuchada
+  if (watcher.note) {
+    const n = watcher.note;
+    rr(ctx, n.x - 9, n.y - 6, 18, 12, 2); fs(ctx, '#e8dcc0', OUTL, 1.4);
+    ctx.strokeStyle = '#8a7a60'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(n.x - 9, n.y - 6); ctx.lineTo(n.x, n.y + 1); ctx.lineTo(n.x + 9, n.y - 6); ctx.stroke();
+    circ(ctx, n.x, n.y + 1, 2); ctx.fillStyle = '#a03030'; ctx.fill();
+  }
+}
+function drawCone(g) {
+  const chasing = g.state === 'chase';
+  const [range, half] = guardView(g), rays = 24;
+  ctx.beginPath(); ctx.moveTo(g.x, g.y);
+  for (let i = 0; i <= rays; i++) {
+    const a = g.dir - half + (2 * half * i) / rays, cx = Math.cos(a), cy = Math.sin(a);
+    let d = 0; while (d < range && !blocksSight(g.x + cx * d, g.y + cy * d)) d += 8;
+    ctx.lineTo(g.x + cx * d, g.y + cy * d);
+  }
+  ctx.closePath();
+  const k = g.alert, col = chasing ? '230,60,40' : `255,${Math.round(225 - k * 150)},${Math.round(110 - k * 80)}`;
+  const grd = ctx.createRadialGradient(g.x, g.y, 10, g.x, g.y, range);
+  grd.addColorStop(0, `rgba(${col},${0.34 + k * 0.1})`); grd.addColorStop(1, `rgba(${col},0.04)`);
+  ctx.fillStyle = grd; ctx.fill();
+}
+function drawBush(b) {
+  const s = b.wob > 0 ? Math.sin(b.wob * 35) * 0.07 * (b.wob / 0.5) : 0;
+  drawSprite(b.type === 'hay' ? SPR.hay : SPR.bush, b.x, b.y + 12, 1 + s, 1 - s);
+  if (player.inBush === b) {
+    const blink = (time % 2.6) < 0.12, fx = Math.cos(player.dir) * 3;
+    [-1, 1].forEach(sd => {
+      ell(ctx, b.x + fx + sd * 5.5, b.y - 16, 3.6, blink ? 0.6 : 4.4); fs(ctx, '#fffaf0', OUTL, 1.2);
+      if (!blink) { circ(ctx, b.x + fx * 1.6 + sd * 5.5, b.y - 15, 1.8); ctx.fillStyle = '#2a1d14'; ctx.fill(); }
+    });
+  }
+}
+function drawTree(tx, ty) {
+  const x = tx * TILE + 20, y = ty * TILE + 34;
+  const v = (tx * 7 + ty * 13) % 10 === 0 ? 2 : (tx + ty) % 2;
+  drawSprite(SPR.trees[v], x, y, 1, 1, Math.sin(time * 1.2 + tx * 0.7 + ty) * 0.025);
+  if (tx === ERA.hollow[0] && ty === ERA.hollow[1]) { ell(ctx, x, y - 10, 4.5, 6); fs(ctx, '#2a1a10', '#4a2e1a', 1.5); }
+}
+function drawHouseDyn(h, i) {
+  const x = h.x * TILE, y = h.y * TILE, G = houseGeom(h);
+  drawSprite(SPR.houses[i], x, y);
+  if (h.clock) {
+    const cx = x + G.w / 2, cy = y + G.ridge + 30;
+    ctx.strokeStyle = '#3a2a1a'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(time) * 11, cy + Math.sin(time) * 11);
+    ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(time / 12) * 7, cy + Math.sin(time / 12) * 7); ctx.stroke();
+    circ(ctx, cx, cy, 2); ctx.fillStyle = '#3a2a1a'; ctx.fill();
+  }
+  if (!h.abandoned && windowsLit()) for (const w of houseWindows(h)) {
+    rr(ctx, x + w.lx + 3, y + w.ly + 3, 20, 16, 3); ctx.fillStyle = 'rgba(255,214,120,.92)'; ctx.fill();
+    ctx.strokeStyle = '#fbf6ea'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + w.lx + 13, y + w.ly + 3); ctx.lineTo(x + w.lx + 13, y + w.ly + 19); ctx.moveTo(x + w.lx + 3, y + w.ly + 11); ctx.lineTo(x + w.lx + 23, y + w.ly + 11); ctx.stroke();
+  }
+  if (h.abandoned && houseOpen) {
+    const dx = x + G.doorX, dy = y + G.doorY;
+    ctx.beginPath(); ctx.moveTo(dx, dy + 34); ctx.lineTo(dx, dy + 12); ctx.arc(dx + 12, dy + 12, 12, Math.PI, 0); ctx.lineTo(dx + 24, dy + 34); ctx.closePath(); fs(ctx, '#1e1a18', OUTL, 2);
+    rr(ctx, dx - 6, dy + 4, 6, 30, 2); fs(ctx, '#6e5a48');
+  }
+}
+function drawLamp(l) {
+  const on = darkness() > 0.25;
+  ell(ctx, l.x + 3, l.y + 3, 9, 3.5); ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fill();
+  rr(ctx, l.x - 2.5, l.y - 62, 5, 64, 2); fs(ctx, '#3a3a46');
+  rr(ctx, l.x - 6, l.y - 4, 12, 5, 2); fs(ctx, '#3a3a46');
+  rr(ctx, l.x - 8, l.y - 80, 16, 19, 4); fs(ctx, on ? '#ffe28a' : '#e8e2c8', OUTL, 2);
+  ctx.strokeStyle = '#3a3a46'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(l.x, l.y - 80); ctx.lineTo(l.x, l.y - 61); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(l.x - 11, l.y - 79); ctx.lineTo(l.x, l.y - 88); ctx.lineTo(l.x + 11, l.y - 79); ctx.closePath(); fs(ctx, '#3a3a46');
+}
+function drawLantern(g) {
+  const fx = Math.cos(g.dir), x = g.x + (fx >= 0 ? 17 : -17), y = g.y - 24 + Math.sin(time * 6 + g.seed) * 1.2;
+  ctx.strokeStyle = '#3a3a46'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, y - 9); ctx.lineTo(x, y - 5); ctx.stroke();
+  rr(ctx, x - 5, y - 5, 10, 12, 3); fs(ctx, '#ffd86a', OUTL, 1.6);
+}
+function drawBread(e) {
+  const fx = Math.cos(e.dir), x = e.x + (fx >= 0 ? 16 : -16), y = e.y - 26;
+  ell(ctx, x, y, 11, 5, fx >= 0 ? -0.5 : 0.5); fs(ctx, '#e3a853', OUTL, 1.6);
+  ctx.strokeStyle = '#b5762e'; ctx.lineWidth = 1.2;
+  for (const o of [-4, 0, 4]) { ctx.beginPath(); ctx.moveTo(x + o - 2, y - 3); ctx.lineTo(x + o + 2, y + 2); ctx.stroke(); }
+}
+// Puesto del mercado con toldo de rayas
+function drawStall(p, col, sign, keeper, look) {
+  const x = p.x, y = p.y, open = inHours(ERA.hours.market);
+  ell(ctx, x + 3, y + 16, 46, 9); ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fill();
+  if (open) drawPerson(keeper, LOOKS[look]);
+  // mostrador
+  rr(ctx, x - 40, y - 8, 80, 24, 4); fs(ctx, '#a8784a', OUTL, 2);
+  ctx.strokeStyle = '#8a5f36'; ctx.lineWidth = 1.2; for (let k = -30; k <= 30; k += 15) { ctx.beginPath(); ctx.moveTo(x + k, y - 4); ctx.lineTo(x + k, y + 13); ctx.stroke(); }
+  if (open) {
+    if (sign === 'ULTRAMARINOS') {
+      [[-28, '#e3a853'], [-14, '#c9c2b0'], [2, '#7a5a40'], [18, '#d6453a'], [30, '#4f8a5f']].forEach(([o, c], i) => { rr(ctx, x + o - 5, y - 18 - (i % 2) * 3, 10, 12, 2); fs(ctx, c, OUTL, 1.3); });
+    } else {
+      for (let i = 0; i < 7; i++) { circ(ctx, x - 30 + i * 6, y - 11 - (i % 2) * 3, 4); fs(ctx, '#d6453a', OUTL, 1); }
+      ell(ctx, x + 22, y - 12, 12, 5); fs(ctx, '#8fb4c9', OUTL, 1.3);
+      ctx.beginPath(); ctx.moveTo(x + 33, y - 12); ctx.lineTo(x + 38, y - 17); ctx.lineTo(x + 38, y - 7); ctx.closePath(); fs(ctx, '#8fb4c9', OUTL, 1.3);
+    }
+  } else { rr(ctx, x - 38, y - 18, 76, 12, 4); fs(ctx, '#b8ad9e', OUTL, 1.5); }
+  // postes y toldo
+  [-38, 38].forEach(o => { rr(ctx, x + o - 2.5, y - 62, 5, 56, 2); fs(ctx, '#7a5434', OUTL, 1.4); });
+  for (let i = 0; i < 6; i++) {
+    ctx.beginPath(); const ax = x - 46 + i * 15.3;
+    ctx.moveTo(ax, y - 72); ctx.lineTo(ax + 15.3, y - 72); ctx.lineTo(ax + 15.3, y - 56); ctx.quadraticCurveTo(ax + 7.6, y - 50, ax, y - 56); ctx.closePath();
+    fs(ctx, i % 2 ? '#fbf3e2' : col, OUTL, 1.6);
+  }
+  rr(ctx, x - 30, y - 88, 60, 15, 4); fs(ctx, '#f6ecd4', OUTL, 1.6);
+  ctx.fillStyle = '#3a2414'; ctx.font = 'bold 9px Trebuchet MS'; ctx.textAlign = 'center'; ctx.fillText(sign, x, y - 77.5);
+}
+function drawApples() {
+  for (const a of apples) if (a.takenDay < day) {
+    ell(ctx, a.x + 1, a.y + 6, 6, 2.4); ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fill();
+    circ(ctx, a.x, a.y, 6); fs(ctx, '#d6453a', OUTL, 1.5);
+    ell(ctx, a.x - 2, a.y - 2, 1.6, 2.2); ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.fill();
+    ell(ctx, a.x + 2.5, a.y - 7, 3, 1.4, -0.5); ctx.fillStyle = '#4f9a47'; ctx.fill();
+  }
+}
+function drawRod() {
+  const f = fishing, bob = f.bob, dip = f.phase === 'bite' ? 4 + Math.sin(time * 40) * 2 : Math.sin(time * 3) * 1.2;
+  const hx = player.x + 16, hy = player.y - 30, tx = player.x + 40, ty = player.y - 62;
+  ctx.strokeStyle = '#7a5434'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(tx, ty); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(tx, ty); ctx.quadraticCurveTo(bob.x - 6, ty + 10, bob.x, bob.y + dip - 4); ctx.stroke();
+  ell(ctx, bob.x, bob.y + dip + 2, 8 + Math.sin(time * 4) * 2, 2.5); ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.stroke();
+  circ(ctx, bob.x, bob.y + dip - 2, 3.5); fs(ctx, '#e8402a', OUTL, 1.2);
+}
+// Capa de oscuridad con "agujeros" de luz
+const lightCv = document.createElement('canvas'), lctx = lightCv.getContext('2d');
+function drawLighting(camX, camY) {
+  const dk = darkness(), du = duskGlow();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (du > 0.01) { ctx.fillStyle = `rgba(255,120,50,${0.17 * du})`; ctx.fillRect(0, 0, cv.width, cv.height); }
+  if (dk <= 0.01) return;
+  if (lightCv.width !== cv.width || lightCv.height !== cv.height) { lightCv.width = cv.width; lightCv.height = cv.height; }
+  const k = dpr * zoom, lights = [];
+  const flick = Math.sin(time * 9) * 0.03 + Math.sin(time * 23) * 0.02;
+  lampPos().forEach(l => lights.push([l.x, l.y - 40, 135 * (1 + flick), 1]));
+  guards.forEach(g => lights.push([g.x, g.y - 20, 95, 0.9]));
+  if (windowsLit()) ERA.houses.forEach(h => { if (!h.abandoned) houseWindows(h).forEach(w => lights.push([w.x, w.y + 18, 55, 0.75])); });
+  lights.push([player.x, player.y - 25, 70, 0.4]);
+  lctx.globalCompositeOperation = 'source-over';
+  lctx.clearRect(0, 0, lightCv.width, lightCv.height);
+  lctx.fillStyle = `rgba(14,22,62,${0.66 * dk})`; lctx.fillRect(0, 0, lightCv.width, lightCv.height);
+  lctx.globalCompositeOperation = 'destination-out';
+  for (const [x, y, r, s] of lights) {
+    const sx = (x - camX) * k, sy = (y - camY) * k, R = r * k;
+    if (sx < -R || sy < -R || sx > lightCv.width + R || sy > lightCv.height + R) continue;
+    const g = lctx.createRadialGradient(sx, sy, 0, sx, sy, R);
+    g.addColorStop(0, `rgba(0,0,0,${s})`); g.addColorStop(0.55, `rgba(0,0,0,${s * 0.55})`); g.addColorStop(1, 'rgba(0,0,0,0)');
+    lctx.fillStyle = g; lctx.beginPath(); lctx.arc(sx, sy, R, 0, Math.PI * 2); lctx.fill();
+  }
+  ctx.drawImage(lightCv, 0, 0);
+  // brillo cálido de farolas y faroles
+  ctx.globalCompositeOperation = 'lighter';
+  for (const [x, y, r] of lights.slice(0, ERA.lamps.length + guards.length)) {
+    const sx = (x - camX) * k, sy = (y - camY) * k, R = r * 0.55 * k;
+    const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, R);
+    g.addColorStop(0, `rgba(255,190,90,${0.22 * dk})`); g.addColorStop(1, 'rgba(255,190,90,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx, sy, R, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalCompositeOperation = 'source-over';
+}
+function drawBubbles() {
+  ctx.font = 'bold 13px "Trebuchet MS", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  for (const b of bubbles) {
+    const lines = wrapText(b.text, 230);
+    const w = Math.max(...lines.map(l => ctx.measureText(l).width)) + 20, h = lines.length * 17 + 10;
+    const top = b.ent === cat ? 44 : (b.ent === player && player.hidden ? 50 : 100);
+    const pop = easeOutBack(clamp((b.max - b.t) / 0.18, 0, 1));
+    const x = b.ent.x, y = b.ent.y - top - h;
+    ctx.save(); ctx.globalAlpha = Math.min(1, b.t * 3);
+    ctx.translate(x, y + h); ctx.scale(pop, pop); ctx.translate(-x, -(y + h));
+    rr(ctx, x - w / 2 + 2, y + 3, w, h, 10); ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fill();
+    rr(ctx, x - w / 2, y, w, h, 10); fs(ctx, '#fffaf0', OUTL, 2);
+    ctx.beginPath(); ctx.moveTo(x - 6, y + h - 1); ctx.lineTo(x, y + h + 8); ctx.lineTo(x + 6, y + h - 1); fs(ctx, '#fffaf0', null);
+    ctx.strokeStyle = OUTL; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 6, y + h); ctx.lineTo(x, y + h + 8); ctx.lineTo(x + 6, y + h); ctx.stroke();
+    ctx.fillStyle = '#3a2414'; lines.forEach((l, i) => ctx.fillText(l, x, y + 19 + i * 17));
+    ctx.restore();
+  }
+}
+function wrapText(text, maxW) {
+  const words = text.split(' '), lines = []; let cur = '';
+  for (const w of words) { const t = cur ? cur + ' ' + w : w; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; }
+  if (cur) lines.push(cur);
+  return lines;
+}
+function drawGuardMarks() {
+  for (const g of guards) {
+    if (g.state === 'chase' || g.alert <= 0 || g.emote) continue;
+    ctx.fillStyle = 'rgba(0,0,0,.35)'; rr(ctx, g.x - 16, g.y - 102, 32, 7, 3.5); ctx.fill();
+    ctx.fillStyle = '#f0902a'; rr(ctx, g.x - 16, g.y - 102, 32 * g.alert, 7, 3.5); ctx.fill();
+  }
+}
+
+function render() {
+  if (scene !== 'town') { renderRoom(); return; }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = '#2b2118'; ctx.fillRect(0, 0, cv.width, cv.height);
+  let camX = player.x - vw / 2, camY = player.y - 30 - vh / 2;
+  camX = vw >= WW ? (WW - vw) / 2 : clamp(camX, 0, WW - vw);
+  camY = vh >= WH ? (WH - vh) / 2 : clamp(camY, 0, WH - vh);
+  if (camShake > 0) { camX += (Math.random() - .5) * 10 * camShake; camY += (Math.random() - .5) * 10 * camShake; }
+  ctx.setTransform(dpr * zoom, 0, 0, dpr * zoom, -camX * dpr * zoom, -camY * dpr * zoom);
+  ctx.imageSmoothingEnabled = true;
+  const x0 = Math.max(0, Math.floor(camX / TILE) - 2), y0 = Math.max(0, Math.floor(camY / TILE) - 1);
+  const x1 = Math.min(COLS - 1, Math.ceil((camX + vw) / TILE) + 1), y1 = Math.min(ROWS - 1, Math.ceil((camY + vh) / TILE) + 3);
+
+  // Suelo (pre-dibujado)
+  const sx = Math.max(0, camX), sy = Math.max(0, camY), sw = Math.min(vw, WW - sx), sh = Math.min(vh, WH - sy);
+  ctx.drawImage(ground, sx * GS, sy * GS, sw * GS, sh * GS, sx, sy, sw, sh);
+  drawWater(x0, x1, y0, y1);
+  drawGroundProps();
+  for (const g of guards) drawCone(g);
+
+  // Objetos ordenados por profundidad
+  const list = [];
+  ERA.houses.forEach((h, i) => list.push([(h.y + h.h) * TILE, () => drawHouseDyn(h, i)]));
+  for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) if (map[ty][tx] === TREE) list.push([ty * TILE + 34, () => drawTree(tx, ty)]);
+  bushes.forEach(b => list.push([b.y + 14, () => drawBush(b)]));
+  list.push([line.y, drawClothesline]);
+  lampPos().forEach(l => list.push([l.y, () => drawLamp(l)]));
+  list.push([P(ERA.shopStall).y + 14, () => drawStall(P(ERA.shopStall), '#4f8a5f', 'ULTRAMARINOS', shopkeeper, 'shopkeeper')]);
+  list.push([P(ERA.buyStall).y + 14, () => drawStall(P(ERA.buyStall), '#c0504d', 'FRUTA Y PESCADO', fruitseller, 'fruitseller')]);
+  villagers.forEach(v => { if (!v.inside) list.push([v.y, () => drawPerson(v, LOOKS[v.look])]); });
+  const night = darkness() > 0.3;
+  guards.forEach(g => list.push([g.y, () => { drawPerson(g, LOOKS.guard); if (night) drawLantern(g); }]));
+  list.push([cat.y, () => drawCat(cat)]);
+  if (!watcher.gone && watcher.alpha > 0.01) list.push([watcher.y, () => drawPerson(watcher, LOOKS.hood, watcher.alpha)]);
+  if (!player.hidden) list.push([player.y, () => { drawPerson(player, LOOKS[player.disguised ? (player.inv.suit ? 'suit' : 'disguised') : 'modern']); if (fishing) drawRod(); if (job.active && job.delivered.length < job.targets.length) drawBread(player); }]);
+  list.sort((a, b) => a[0] - b[0]).forEach(([, fn]) => fn());
+
+  drawParts();
+  drawLighting(camX, camY);
+  ctx.setTransform(dpr * zoom, 0, 0, dpr * zoom, -camX * dpr * zoom, -camY * dpr * zoom);
+  drawGuardMarks();
+  drawBubbles();
+
+  // Luz cálida y viñeta
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const grd = ctx.createRadialGradient(cv.width / 2, cv.height / 2, Math.min(cv.width, cv.height) * 0.4, cv.width / 2, cv.height / 2, Math.max(cv.width, cv.height) * 0.8);
+  grd.addColorStop(0, 'rgba(255,220,150,0)'); grd.addColorStop(1, 'rgba(60,35,15,.35)');
+  ctx.fillStyle = grd; ctx.fillRect(0, 0, cv.width, cv.height);
+}
+
+// ---------- HUD ----------
+let lastHud = '';
+function updateHud() {
+  const clk = `${darkness() > 0.5 ? '🌙' : '☀️'} ${clockStr()}`;
+  const iv = player.inv, invTxt = [iv.apple && `🍎${iv.apple}`, iv.fish && `🐟${iv.fish}`, iv.bigfish && `🐠${iv.bigfish}`, player.snackT > 0 && '🥪'].filter(Boolean).join(' ');
+  const s = `${player.coins}|${pieces}|${clk}|${day}|${invTxt}|${iv.map}`;
+  if (s !== lastHud) {
+    lastHud = s; $('hCoins').textContent = `🪙 ${player.coins}`; $('hPiece').textContent = `⌚ ${pieces}/${TOTAL_PIECES}`;
+    $('hClock').textContent = clk; $('hClock').title = `Día ${day}`;
+    $('hInv').textContent = invTxt; $('hInv').style.display = invTxt ? '' : 'none';
+    $('btnMap').style.display = iv.map ? '' : 'none';
+  }
+  const sf = $('stamFill'); sf.style.width = `${player.stamina * 100}%`; sf.style.background = player.stamina < 0.25 ? '#d9822b' : '#6aa84f';
+  const it = state === 'play' ? nearestInteractable() : null;
+  const pr = $('prompt');
+  if (it) { pr.style.display = 'block'; pr.textContent = `${isTouch ? '✋' : 'E'} · ${it.label}`; } else pr.style.display = 'none';
+  $('btnAct').classList.toggle('ready', !!it);
+}
+
+// ---------- BUCLE PRINCIPAL ----------
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (state === 'play') update(dt); else time += dt;
+  tickAnims(dt);
+  render();
+  updateHud();
+  requestAnimationFrame(loop);
+}
+
+buildMap(); townMap = map;
+buildGround();
+buildArt();
+initWorld();
+resize();
+showIntro();
+requestAnimationFrame(loop);
