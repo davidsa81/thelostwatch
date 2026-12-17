@@ -170,31 +170,96 @@ function drawSprite(s, x, y, sx = 1, sy = 1, skew = 0) {
    MAPA
    ========================================================= */
 let map = [], townMap = null;
+// ---------- ZONAS ----------
+// Cada capítulo tiene varias zonas unidas por caminos. La zona 'town' es el propio objeto de la época;
+// las demás viven en ERA.zones y suelen dibujarse con un mapa de texto (maps.js).
+let Z = ERA1920, zoneId = 'town', ST = ERA1920.style, zoneMem = {};
+const ZONE_LISTS = ['houses', 'decoTrees', 'bushes', 'hay', 'coins', 'baskets', 'lamps', 'apples', 'spots', 'stalls', 'guards', 'villagers', 'trail', 'cars', 'blocks', 'npcs', 'props'];
+function zoneData(id) {
+  const z = id === 'town' ? ERA : ERA.zones[id];
+  if (!z._norm) { ZONE_LISTS.forEach(k => { if (!z[k]) z[k] = []; }); z._norm = true; }
+  return z;
+}
+const inTown = () => zoneId === 'town';
+const zoneName = id => { const z = id === 'town' ? ERA : ERA.zones[id]; return z.zoneName || z.name; };
 function buildMap() {
-  const r = rng(1920);
+  map = [];
   for (let y = 0; y < ROWS; y++) map.push(new Array(COLS).fill(GRASS));
+  if (Z.ascii) buildAsciiMap(); else buildLegacyMap();
+  if (Z.ascii && Z.plaza) { const pz = Z.plaza; for (let j = pz.y; j < pz.y + pz.h; j++) for (let i = pz.x; i < pz.x + pz.w; i++) if (map[j][i] === GRASS) map[j][i] = PLAZA; }
+  Z.houses.forEach(h => { for (let j = h.y; j < h.y + h.h; j++) for (let i = h.x; i < h.x + h.w; i++) map[j][i] = HOUSE; });
+  Z.cars.forEach(([x, y]) => { map[y][x] = FURN; map[y][x + 1] = FURN; });   // coches aparcados
+  Z.blocks.forEach(([x, y, w = 1, h = 1]) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) map[j][i] = FURN; });
+  Z._fieldSet = new Set(Z._fields.map(([x, y]) => y * COLS + x));
+  Z._fenceSet = new Set(Z._fences.map(([x, y]) => y * COLS + x));
+}
+// Pueblo del capítulo 1 (generado por código)
+function buildLegacyMap() {
+  const r = rng(1920);
   const fill = (x, y, w, h, t) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (map[j] && i >= 0 && i < COLS) map[j][i] = t; };
-  for (let y = 1; y < ROWS - 1; y++) for (let x = 1; x <= 11; x++) if (r() < (ERA.forest || 0.3)) map[y][x] = TREE;
+  for (let y = 1; y < ROWS - 1; y++) for (let x = 1; x <= 11; x++) if (r() < (Z.forest || 0.3)) map[y][x] = TREE;
   fill(1, 16, 46, 2, ROAD);
   fill(28, 1, 2, 32, ROAD);
-  const pz = ERA.plaza; fill(pz.x, pz.y, pz.w, pz.h, PLAZA);
+  const pz = Z.plaza; fill(pz.x, pz.y, pz.w, pz.h, PLAZA);
   fill(45, 0, 1, ROWS, WATER);
   fill(45, 16, 1, 2, BRIDGE);
-  ERA.houses.forEach(h => fill(h.x, h.y, h.w, h.h, HOUSE));
-  ERA.decoTrees.forEach(([x, y]) => { map[y][x] = TREE; });
+  Z.houses.forEach(h => fill(h.x, h.y, h.w, h.h, HOUSE));
+  Z.decoTrees.forEach(([x, y]) => { map[y][x] = TREE; });
   for (let x = 0; x < COLS; x++) { map[0][x] = TREE; map[ROWS - 1][x] = TREE; }
   for (let y = 0; y < ROWS; y++) { map[y][0] = TREE; map[y][COLS - 1] = TREE; }
+  (Z.exitTiles || []).forEach(([x, y]) => { map[y][x] = ROAD; });
   const clear = ([cx, cy], rad) => {
     for (let y = 1; y < ROWS - 1; y++) for (let x = 1; x < COLS - 1; x++)
-      if (map[y][x] === TREE && Math.hypot(x + 0.5 - cx, y + 0.5 - cy) < rad && !ERA.decoTrees.some(([a, b]) => a === x && b === y)) map[y][x] = GRASS;
+      if (map[y][x] === TREE && Math.hypot(x + 0.5 - cx, y + 0.5 - cy) < rad && !Z.decoTrees.some(([a, b]) => a === x && b === y)) map[y][x] = GRASS;
   };
-  clear(ERA.start, 2.6); ERA.spots.forEach(sp => clear(sp.at, 1.6));
-  [...ERA.coins, ...ERA.hay, ...ERA.bushes].forEach(p => clear(p, 1.5));
-  ERA.apples.forEach(p => clear(p, 1.1));
-  ERA.trail.forEach(([ax, ay, bx, by]) => { for (let y = ay; y <= by; y++) for (let x = ax; x <= bx; x++) map[y][x] = GRASS; });
-  map[ERA.hollow[1]][ERA.hollow[0]] = TREE;
-  (ERA.cars || []).forEach(([x, y]) => { map[y][x] = FURN; map[y][x + 1] = FURN; });   // coches aparcados
-  (ERA.blocks || []).forEach(([x, y]) => { map[y][x] = FURN; });
+  clear(Z.start, 2.6); Z.spots.forEach(sp => clear(sp.at, 1.6));
+  [...Z.coins, ...Z.hay, ...Z.bushes].forEach(p => clear(p, 1.5));
+  Z.apples.forEach(p => clear(p, 1.1));
+  Z.npcs.forEach(n => clear(n.at, 1.4)); Z.props.forEach(p => clear(p.at, 1.4));
+  Object.values(Z.exits || {}).forEach(e => { clear(e.at, 1.5); if (e.sign) clear(e.sign, 1); });
+  Z._trail = [];
+  Z.trail.forEach(([ax, ay, bx, by]) => { for (let y = ay; y <= by; y++) for (let x = ax; x <= bx; x++) { map[y][x] = GRASS; Z._trail.push([x, y]); } });
+  if (Z.hollow) map[Z.hollow[1]][Z.hollow[0]] = TREE;
+  Z._fields = Z._fields || []; Z._sand = Z._sand || []; Z._fences = Z._fences || [];
+}
+// Zonas dibujadas con texto. Leyenda:
+// . hierba  , sendero  # camino  ~ agua  = puente/muelle  T árbol  t bosque (al azar)  f valla  w trigal  s arena  p plaza
+// 0-9 casas (su índice en Z.houses)  b arbusto  h pajar  c moneda  a recolectable  L farola
+const ASCII_TILE = { '.': GRASS, ',': GRASS, '#': ROAD, '~': WATER, '=': BRIDGE, 'T': TREE, 't': TREE, 'f': FURN, 'w': GRASS, 's': GRASS, 'p': PLAZA };
+function buildAsciiMap() {
+  const first = !Z._parsed, r = rng(Z.seed || 7), rand = new Set(), hb = {};
+  if (first) { Z._trail = []; Z._fields = []; Z._sand = []; Z._fences = []; }
+  Z.ascii.forEach((row, y) => [...row].forEach((ch, x) => {
+    let t = ASCII_TILE[ch];
+    if (ch === 't') { if (r() < (Z.forest || 0.62)) rand.add(y * COLS + x); else t = GRASS; }
+    else if (ch >= '0' && ch <= '9') { t = HOUSE; const b = hb[ch] || (hb[ch] = { x0: x, y0: y, x1: x, y1: y }); b.x0 = Math.min(b.x0, x); b.y0 = Math.min(b.y0, y); b.x1 = Math.max(b.x1, x); b.y1 = Math.max(b.y1, y); }
+    else if (t === undefined) {
+      // un objeto (moneda, arbusto, farola...) toma el suelo que lo rodea
+      const nb = [Z.ascii[y][x - 1], Z.ascii[y][x + 1], (Z.ascii[y - 1] || '')[x], (Z.ascii[y + 1] || '')[x]], cnt = c => nb.filter(n => n === c).length;
+      t = cnt('#') >= 2 ? ROAD : cnt('p') >= 2 ? PLAZA : GRASS;
+      if (first && cnt('s') >= 2) Z._sand.push([x, y]); else if (first && cnt(',') >= 2) Z._trail.push([x, y]);
+      if (first) {
+        const c = [x + 0.5, y + 0.5];
+        if (ch === 'b') Z.bushes.push(c); else if (ch === 'h') Z.hay.push(c); else if (ch === 'c') Z.coins.push(c);
+        else if (ch === 'a') Z.apples.push(c); else if (ch === 'L') Z.lamps.push([x + 0.5, y + 0.75]);
+      }
+    }
+    if (first) {
+      if (ch === ',') Z._trail.push([x, y]); else if (ch === 'w') Z._fields.push([x, y]);
+      else if (ch === 's') Z._sand.push([x, y]); else if (ch === 'f') Z._fences.push([x, y]);
+    }
+    map[y][x] = t;
+  }));
+  if (first) for (const d in hb) { const b = hb[d]; Z.houses[+d] = Object.assign(Z.houses[+d] || {}, { x: b.x0, y: b.y0, w: b.x1 - b.x0 + 1, h: b.y1 - b.y0 + 1 }); }
+  // abre hueco entre los árboles alrededor de cada cosa importante
+  const pts = [Z.start, ...Z.spots.map(s => s.at), ...Z.npcs.map(n => n.at), ...Z.props.map(p => p.at), ...Z.coins, ...Z.bushes, ...Z.hay, ...Z.apples, ...Z.lamps,
+    ...Z.guards.flat(), ...Object.values(Z.exits || {}).flatMap(e => [e.at, e.sign])].filter(Boolean);
+  for (const [cx, cy] of pts) for (let y = Math.floor(cy) - 1; y <= Math.floor(cy) + 1; y++) for (let x = Math.floor(cx) - 1; x <= Math.floor(cx) + 1; x++)
+    if (rand.has(y * COLS + x) && Math.hypot(x + 0.5 - cx, y + 0.5 - cy) < 1.25) rand.delete(y * COLS + x);
+  // las copas tapan hacia arriba: sin árboles justo debajo de senderos y caminos
+  for (let y = 0; y < ROWS - 1; y++) for (let x = 0; x < COLS; x++) if (',#='.includes(Z.ascii[y][x])) rand.delete((y + 1) * COLS + x);
+  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (Z.ascii[y][x] === 't') map[y][x] = rand.has(y * COLS + x) ? TREE : GRASS;
+  Z._parsed = true;
 }
 function isSolid(tx, ty) {
   if (tx < 0 || ty < 0 || tx >= COLS || ty >= ROWS) return true;
@@ -254,86 +319,119 @@ function buildGround() {
   ground = document.createElement('canvas');
   ground.width = WW * GS; ground.height = WH * GS;
   const g = ground.getContext('2d'); g.scale(GS, GS); g.lineCap = 'round'; g.lineJoin = 'round';
-  const r = rng(42);
-  const at = (x, y) => map[clamp(Math.floor(y / TILE), 0, ROWS - 1)][clamp(Math.floor(x / TILE), 0, COLS - 1)];
-  const ST = ERA.style;
-  g.fillStyle = ST.grass || '#8cc46a'; g.fillRect(0, 0, WW, WH);
+  const r = rng(42), T = TILE;
+  const tileAt = (x, y) => (x < 0 || y < 0 || x >= COLS || y >= ROWS) ? -1 : map[y][x];
+  const at = (x, y) => map[clamp(Math.floor(y / T), 0, ROWS - 1)][clamp(Math.floor(x / T), 0, COLS - 1)];
+  const special = new Set([...Z._sand, ...Z._fields].map(([x, y]) => y * COLS + x));
+  const plain = (x, y) => !special.has(Math.floor(y / T) * COLS + Math.floor(x / T));
+  g.fillStyle = Z.grass || ST.grass || '#8cc46a'; g.fillRect(0, 0, WW, WH);
   for (let i = 0; i < 340; i++) { g.globalAlpha = 0.13; ell(g, r() * WW, r() * WH, 20 + r() * 55, 12 + r() * 30, r() * 3); g.fillStyle = r() < 0.5 ? '#6ea650' : '#a9d981'; g.fill(); }
   g.globalAlpha = 0.2; g.fillStyle = '#4e7f3a';
-  for (let i = 0; i < 140; i++) { ell(g, 20 + r() * 460, 20 + r() * (WH - 40), 30 + r() * 40, 20 + r() * 30, r() * 3); g.fill(); }
+  if (!Z.ascii) for (let i = 0; i < 140; i++) { ell(g, 20 + r() * 460, 20 + r() * (WH - 40), 30 + r() * 40, 20 + r() * 30, r() * 3); g.fill(); }
+  else for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (map[y][x] === TREE && r() < 0.3) { ell(g, (x + .5) * T, (y + .5) * T, 30 + r() * 30, 20 + r() * 20, r() * 3); g.fill(); }
   g.globalAlpha = 1;
-  // sendero gastado (muy sutil)
-  g.fillStyle = 'rgba(170,140,90,.22)';
-  ERA.trail.forEach(([ax, ay, bx, by]) => { for (let y = ay; y <= by; y++) for (let x = ax; x <= bx; x++) { ell(g, (x + .5) * TILE + (r() - .5) * 8, (y + .5) * TILE + (r() - .5) * 8, 13, 10, r() * 3); g.fill(); } });
+  // arena de playa
+  if (Z._sand.length) {
+    g.fillStyle = '#ecd9a6'; Z._sand.forEach(([x, y]) => { rr(g, x * T - 5, y * T - 5, T + 10, T + 10, 16); g.fill(); });
+    Z._sand.forEach(([x, y]) => { for (let k = 0; k < 4; k++) { circ(g, (x + r()) * T, (y + r()) * T, 1.2 + r()); g.fillStyle = r() < .5 ? '#d8c18a' : '#fff4d6'; g.fill(); } });
+  }
+  // trigales
+  if (Z._fields.length) {
+    g.fillStyle = '#d6b458'; Z._fields.forEach(([x, y]) => { rr(g, x * T - 3, y * T - 3, T + 6, T + 6, 8); g.fill(); });
+    g.strokeStyle = '#b8923a'; g.lineWidth = 1.6;
+    Z._fields.forEach(([x, y]) => { for (let k = 6; k < T; k += 10) { g.beginPath(); g.moveTo(x * T, y * T + k); g.lineTo(x * T + T, y * T + k); g.stroke(); } });
+    g.strokeStyle = '#efd77e'; g.lineWidth = 1.4;
+    Z._fields.forEach(([x, y]) => { for (let k = 0; k < 8; k++) { const px = (x + r()) * T, py = (y + r()) * T; g.beginPath(); g.moveTo(px, py); g.lineTo(px - 2, py - 7); g.moveTo(px, py); g.lineTo(px + 2, py - 6); g.stroke(); } });
+  }
+  // senderos
+  g.fillStyle = `rgba(170,140,90,${Z.trailAlpha || 0.22})`;
+  Z._trail.forEach(([x, y]) => { ell(g, (x + .5) * T + (r() - .5) * 8, (y + .5) * T + (r() - .5) * 8, 15, 12, r() * 3); g.fill(); });
   // briznas y flores
   g.strokeStyle = '#6a9e4c'; g.lineWidth = 1.6;
-  for (let i = 0; i < 1500; i++) { const x = r() * WW, y = r() * WH; const t = at(x, y); if (t !== GRASS && t !== TREE) continue; g.beginPath(); g.moveTo(x - 3, y - 4); g.lineTo(x, y); g.lineTo(x + 3, y - 5); g.stroke(); }
+  for (let i = 0; i < 1500; i++) { const x = r() * WW, y = r() * WH; const t = at(x, y); if ((t !== GRASS && t !== TREE) || !plain(x, y)) continue; g.beginPath(); g.moveTo(x - 3, y - 4); g.lineTo(x, y); g.lineTo(x + 3, y - 5); g.stroke(); }
   const fc = ['#ffffff', '#ffe066', '#ff9ec4', '#c9a7ff'];
   for (let i = 0; i < 170; i++) {
-    const x = r() * WW, y = r() * WH; if (at(x, y) !== GRASS) continue;
+    const x = r() * WW, y = r() * WH; if (at(x, y) !== GRASS || !plain(x, y)) continue;
     const col = fc[Math.floor(r() * 4)];
     for (let k = 0; k < 3; k++) { circ(g, x + (r() - .5) * 14, y + (r() - .5) * 9, 2.3); g.fillStyle = col; g.fill(); }
   }
-  // agua
-  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (map[y][x] === WATER || map[y][x] === BRIDGE) {
-    g.fillStyle = '#5ea7d6'; g.fillRect(x * TILE, y * TILE, TILE, TILE);
-    g.fillStyle = '#4b8db9'; g.fillRect(x * TILE, y * TILE, 5, TILE); g.fillRect(x * TILE + TILE - 5, y * TILE, 5, TILE);
-    g.fillStyle = '#8a7350'; g.fillRect(x * TILE - 2, y * TILE, 3, TILE); g.fillRect(x * TILE + TILE - 1, y * TILE, 3, TILE);
+  // agua: manchas redondeadas para que las orillas sean suaves
+  const wet = []; for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (map[y][x] === WATER || map[y][x] === BRIDGE) wet.push([x, y]);
+  const blob = (rad, col) => { g.fillStyle = col; wet.forEach(([x, y]) => { circ(g, (x + .5) * T, (y + .5) * T, rad); g.fill(); }); };
+  if (wet.length) {
+    blob(T * 0.86, Z.bank || '#8a7350'); blob(T * 0.78, '#4b8db9'); blob(T * 0.71, '#5ea7d6');
+    g.fillStyle = 'rgba(255,255,255,.16)'; wet.forEach(([x, y]) => { if (r() < 0.25) { ell(g, (x + r()) * T, (y + r()) * T, 8 + r() * 6, 2.5); g.fill(); } });
   }
   // caminos: borde y relleno
-  const roads = []; for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (map[y][x] === ROAD) roads.push([x * TILE, y * TILE]);
+  // los coches aparcados sobre el asfalto siguen teniendo asfalto debajo
+  const onRoad = (x, y) => map[y][x] === ROAD || (map[y][x] === FURN && Z.ascii && Z.ascii[y][x] === '#') || (map[y][x] === FURN && Z.cars.some(([cx, cy]) => cy === y && (cx === x || cx + 1 === x)));
+  const roads = []; for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (onRoad(x, y)) roads.push([x * T, y * T]);
+  const isR = (x, y) => x >= 0 && y >= 0 && x < COLS && y < ROWS && onRoad(x, y);
   if (ST.road === 'asphalt') {
     // acera de baldosas y asfalto con línea discontinua
-    g.fillStyle = '#c9c4b8'; roads.forEach(([x, y]) => { g.fillRect(x - 7, y - 7, TILE + 14, TILE + 14); });
+    g.fillStyle = '#c9c4b8'; roads.forEach(([x, y]) => { g.fillRect(x - 7, y - 7, T + 14, T + 14); });
     g.strokeStyle = 'rgba(120,110,95,.35)'; g.lineWidth = 1;
-    roads.forEach(([x, y]) => { g.strokeRect(x - 7, y - 7, (TILE + 14) / 2, (TILE + 14) / 2); g.strokeRect(x + TILE / 2, y + TILE / 2, (TILE + 14) / 2, (TILE + 14) / 2); });
-    g.fillStyle = '#5d6168'; roads.forEach(([x, y]) => g.fillRect(x, y, TILE, TILE));
-    roads.forEach(([x, y]) => { for (let k = 0; k < 4; k++) { ell(g, x + r() * TILE, y + r() * TILE, 1 + r() * 1.5, 1 + r()); g.fillStyle = r() < 0.5 ? '#52565c' : '#6c7077'; g.fill(); } });
+    roads.forEach(([x, y]) => { g.strokeRect(x - 7, y - 7, (T + 14) / 2, (T + 14) / 2); g.strokeRect(x + T / 2, y + T / 2, (T + 14) / 2, (T + 14) / 2); });
+    g.fillStyle = '#5d6168'; roads.forEach(([x, y]) => g.fillRect(x, y, T, T));
+    roads.forEach(([x, y]) => { for (let k = 0; k < 4; k++) { ell(g, x + r() * T, y + r() * T, 1 + r() * 1.5, 1 + r()); g.fillStyle = r() < 0.5 ? '#52565c' : '#6c7077'; g.fill(); } });
     g.fillStyle = '#f2d04a';
-    for (let x = 1; x < COLS - 3; x++) if (map[16][x] === ROAD && map[17][x] === ROAD && x % 2) g.fillRect(x * TILE + 6, 17 * TILE - 2, 26, 4);
-    for (let y = 1; y < ROWS - 1; y++) if (map[y][28] === ROAD && map[y][29] === ROAD && y % 2) g.fillRect(29 * TILE - 2, y * TILE + 6, 4, 26);
-  } else {
-    g.fillStyle = '#b8986a'; roads.forEach(([x, y]) => { rr(g, x - 4, y - 4, TILE + 8, TILE + 8, 12); g.fill(); });
-    g.fillStyle = '#dcc392'; roads.forEach(([x, y]) => g.fillRect(x, y, TILE, TILE));
-    roads.forEach(([x, y]) => { for (let k = 0; k < 3; k++) { ell(g, x + r() * TILE, y + r() * TILE, 2 + r() * 2.5, 1.5 + r() * 1.5); g.fillStyle = r() < 0.5 ? '#c4a777' : '#e8d4a8'; g.fill(); } });
-  }
-  // plaza empedrada
-  const pz = ERA.plaza, px0 = pz.x * TILE, py0 = pz.y * TILE, pw = pz.w * TILE, ph = pz.h * TILE;
-  rr(g, px0 - 6, py0 - 6, pw + 12, ph + 12, 16); g.fillStyle = ST.plaza === 'tiles' ? '#9a8f86' : '#a3977f'; g.fill();
-  g.save(); rr(g, px0, py0, pw, ph, 12); g.clip();
-  if (ST.plaza === 'tiles') {
-    // baldosas de colores y parterres
-    for (let y = py0, row = 0; y < py0 + ph; y += 20, row++) for (let x = px0, col = 0; x < px0 + pw; x += 20, col++) {
-      g.fillStyle = (row + col) % 2 ? '#e9dcc8' : '#d8a99a'; g.fillRect(x, y, 20, 20);
-    }
-    g.fillStyle = 'rgba(255,255,255,.18)'; for (let y = py0; y < py0 + ph; y += 20) g.fillRect(px0, y, pw, 1.5);
-    [[px0 + 70, py0 + 60], [px0 + pw - 70, py0 + 60], [px0 + 70, py0 + ph - 60], [px0 + pw - 70, py0 + ph - 60]].forEach(([x, y]) => {
-      ell(g, x, y, 34, 22); fs(g, '#6fae52', '#4d7f3a', 3);
-      for (let k = 0; k < 9; k++) { circ(g, x + (r() - .5) * 46, y + (r() - .5) * 26, 3); g.fillStyle = ['#ff6b8a', '#ffd34d', '#fff'][k % 3]; g.fill(); }
+    roads.forEach(([px, py]) => {
+      const x = px / T, y = py / T;
+      if (isR(x, y + 1) && !isR(x, y - 1) && !isR(x, y + 2) && x % 2) g.fillRect(px + 6, py + T - 2, 26, 4);
+      if (isR(x + 1, y) && !isR(x - 1, y) && !isR(x + 2, y) && y % 2) g.fillRect(px + T - 2, py + 6, 4, 26);
     });
   } else {
-    g.fillStyle = '#b8aa90'; g.fillRect(px0, py0, pw, ph);
-    const tones = ['#d3c6ac', '#dcd0b8', '#c9bb9f', '#d8cab0'];
-    for (let y = py0, row = 0; y < py0 + ph; y += 16, row++) for (let x = px0 - (row % 2) * 13; x < px0 + pw; x += 26) {
-      rr(g, x + 1.5, y + 1.5, 23, 13, 5); g.fillStyle = tones[Math.floor(r() * 4)]; g.fill();
+    g.fillStyle = '#b8986a'; roads.forEach(([x, y]) => { rr(g, x - 4, y - 4, T + 8, T + 8, 12); g.fill(); });
+    g.fillStyle = '#dcc392'; roads.forEach(([x, y]) => g.fillRect(x, y, T, T));
+    roads.forEach(([x, y]) => { for (let k = 0; k < 3; k++) { ell(g, x + r() * T, y + r() * T, 2 + r() * 2.5, 1.5 + r() * 1.5); g.fillStyle = r() < 0.5 ? '#c4a777' : '#e8d4a8'; g.fill(); } });
+  }
+  // plaza
+  if (Z.plaza) {
+    const pz = Z.plaza, px0 = pz.x * T, py0 = pz.y * T, pw = pz.w * T, ph = pz.h * T;
+    rr(g, px0 - 6, py0 - 6, pw + 12, ph + 12, 16); g.fillStyle = ST.plaza === 'tiles' ? '#9a8f86' : '#a3977f'; g.fill();
+    g.save(); rr(g, px0, py0, pw, ph, 12); g.clip();
+    if (ST.plaza === 'tiles') {
+      // baldosas de colores y parterres
+      for (let y = py0, row = 0; y < py0 + ph; y += 20, row++) for (let x = px0, col = 0; x < px0 + pw; x += 20, col++) {
+        g.fillStyle = (row + col) % 2 ? '#e9dcc8' : '#d8a99a'; g.fillRect(x, y, 20, 20);
+      }
+      g.fillStyle = 'rgba(255,255,255,.18)'; for (let y = py0; y < py0 + ph; y += 20) g.fillRect(px0, y, pw, 1.5);
+      [[px0 + 70, py0 + 60], [px0 + pw - 70, py0 + 60], [px0 + 70, py0 + ph - 60], [px0 + pw - 70, py0 + ph - 60]].forEach(([x, y]) => {
+        ell(g, x, y, 34, 22); fs(g, '#6fae52', '#4d7f3a', 3);
+        for (let k = 0; k < 9; k++) { circ(g, x + (r() - .5) * 46, y + (r() - .5) * 26, 3); g.fillStyle = ['#ff6b8a', '#ffd34d', '#fff'][k % 3]; g.fill(); }
+      });
+    } else {
+      g.fillStyle = '#b8aa90'; g.fillRect(px0, py0, pw, ph);
+      const tones = ['#d3c6ac', '#dcd0b8', '#c9bb9f', '#d8cab0'];
+      for (let y = py0, row = 0; y < py0 + ph; y += 16, row++) for (let x = px0 - (row % 2) * 13; x < px0 + pw; x += 26) {
+        rr(g, x + 1.5, y + 1.5, 23, 13, 5); g.fillStyle = tones[Math.floor(r() * 4)]; g.fill();
+      }
     }
+    g.restore();
+    // fuente decorativa en el centro de la plaza
+    const fx = px0 + pw / 2, fy = py0 + ph / 2;
+    ell(g, fx, fy, 30, 20); fs(g, '#9aa3ad'); ell(g, fx, fy - 2, 24, 15); g.fillStyle = '#6fb6e0'; g.fill();
+    ell(g, fx - 6, fy - 6, 8, 3); g.fillStyle = 'rgba(255,255,255,.6)'; g.fill();
   }
-  g.restore();
-  // fuente decorativa en el centro de la plaza
-  const fx = px0 + pw / 2, fy = py0 + ph / 2;
-  ell(g, fx, fy, 30, 20); fs(g, '#9aa3ad'); ell(g, fx, fy - 2, 24, 15); g.fillStyle = '#6fb6e0'; g.fill();
-  ell(g, fx - 6, fy - 6, 8, 3); g.fillStyle = 'rgba(255,255,255,.6)'; g.fill();
-  // puente
-  for (let y = 16; y <= 17; y++) {
-    const x = 45 * TILE; g.fillStyle = '#a9733f'; g.fillRect(x - 3, y * TILE, TILE + 6, TILE);
-    g.strokeStyle = '#6e4626'; g.lineWidth = 1.5; for (let k = 0; k < TILE; k += 8) { g.beginPath(); g.moveTo(x - 3, y * TILE + k); g.lineTo(x + TILE + 3, y * TILE + k); g.stroke(); }
+  // puentes y embarcaderos (tablones + barandillas del lado del agua)
+  const isWet = (x, y) => tileAt(x, y) === WATER;
+  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (map[y][x] === BRIDGE) {
+    const px = x * T, py = y * T, horiz = (!isWet(x - 1, y)) + (!isWet(x + 1, y)) >= (!isWet(x, y - 1)) + (!isWet(x, y + 1));
+    g.fillStyle = '#a9733f'; g.fillRect(px - 1, py - 1, T + 2, T + 2);
+    g.strokeStyle = '#6e4626'; g.lineWidth = 1.5;
+    for (let k = 0; k <= T; k += 8) { g.beginPath(); if (horiz) { g.moveTo(px + k, py); g.lineTo(px + k, py + T); } else { g.moveTo(px, py + k); g.lineTo(px + T, py + k); } g.stroke(); }
+    g.fillStyle = '#7a4f2a';
+    if (isWet(x, y - 1)) g.fillRect(px - 3, py - 3, T + 6, 5);
+    if (isWet(x, y + 1)) g.fillRect(px - 3, py + T - 2, T + 6, 5);
+    if (isWet(x - 1, y)) g.fillRect(px - 3, py - 3, 5, T + 6);
+    if (isWet(x + 1, y)) g.fillRect(px + T - 2, py - 3, 5, T + 6);
   }
-  g.fillStyle = '#7a4f2a'; g.fillRect(45 * TILE - 5, 16 * TILE - 3, TILE + 10, 5); g.fillRect(45 * TILE - 5, 18 * TILE - 2, TILE + 10, 5);
+  if (Z.paint) Z.paint(g, r);
   // sombras de árboles y casas
   g.fillStyle = 'rgba(30,50,20,.2)';
-  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (map[y][x] === TREE) { ell(g, x * TILE + 28, y * TILE + 34, 30, 13); g.fill(); }
+  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (map[y][x] === TREE) { ell(g, x * T + 28, y * T + 34, 30, 13); g.fill(); }
   g.fillStyle = 'rgba(0,0,0,.15)';
-  ERA.houses.forEach(h => { rr(g, h.x * TILE + 12, h.y * TILE + 4, h.w * TILE, h.h * TILE + 12, 14); g.fill(); });
+  Z.houses.forEach(h => { rr(g, h.x * T + 12, h.y * T + 4, h.w * T, h.h * T + 12, 14); g.fill(); });
 }
 
 function treeSprite(pal, seed) {
@@ -357,6 +455,17 @@ function bushSprite() {
     [[-16, -20], [8, -30], [17, -12], [-4, -10], [2, -22]].forEach(([x, y]) => { circ(g, x, y, 2.6); fs(g, '#d6453a', null); circ(g, x - .8, y - .8, .8); g.fillStyle = '#fff'; g.fill(); });
   });
 }
+// Espigas altas (para esconderse en el trigal)
+function wheatSprite() {
+  return sprite(70, 70, 35, 60, g => {
+    const r = rng(9);
+    for (let i = 0; i < 22; i++) {
+      const x = -26 + r() * 52, h = 34 + r() * 18, lean = (r() - .5) * 8;
+      g.strokeStyle = '#b8923a'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, 0); g.quadraticCurveTo(x + lean / 2, -h / 2, x + lean, -h); g.stroke();
+      ell(g, x + lean, -h - 4, 2.6, 6, lean * 0.04); fs(g, '#efcf6a', '#a98030', 1);
+    }
+  });
+}
 function haySprite() {
   return sprite(80, 64, 40, 54, g => {
     ell(g, 0, -20, 31, 23); fs(g, '#e6c25a', OUTL, 2);
@@ -376,6 +485,7 @@ function houseSprite(h) {
   return sprite(w + 30, hh + 66, 15, 58, g => {
     // fachada
     rr(g, 4, wallTop, w - 8, wallH, 7); fs(g, ab ? '#b8ad9e' : (h.wall || '#f1e4c8'), OUTL, 2.2);
+    if (h.planks) { g.strokeStyle = 'rgba(70,40,20,.35)'; g.lineWidth = 1.2; for (let k = wallTop + 8; k < wallTop + wallH - 4; k += 8) { g.beginPath(); g.moveTo(6, k); g.lineTo(w - 6, k); g.stroke(); } }
     g.fillStyle = 'rgba(0,0,0,.1)'; g.fillRect(6, wallTop + wallH - 10, w - 12, 8);
     // puerta en arco
     g.beginPath(); g.moveTo(doorX, doorY + 34); g.lineTo(doorX, doorY + 12); g.arc(doorX + 12, doorY + 12, 12, Math.PI, 0); g.lineTo(doorX + 24, doorY + 34); g.closePath();
@@ -422,13 +532,13 @@ function houseSprite(h) {
     rr(g, -9, rTop, w + 18, rh, 13); g.strokeStyle = OUTL; g.lineWidth = 2.4; g.stroke();
     g.fillStyle = 'rgba(0,0,0,.15)'; g.fillRect(5, rBot, w - 10, 6);
     // antena de televisión (años 50)
-    if (ERA.style.antenna && !ab && h.antenna !== false) {
+    if (ST.antenna && !ab && h.antenna !== false) {
       const ax = w * 0.32;
       g.strokeStyle = '#4a4a52'; g.lineWidth = 2; g.beginPath(); g.moveTo(ax, rTop + 6); g.lineTo(ax, rTop - 30); g.stroke();
       g.lineWidth = 1.6; [-30, -23, -16].forEach((yy, i) => { g.beginPath(); g.moveTo(ax - 14 + i * 3, rTop + yy); g.lineTo(ax + 14 - i * 3, rTop + yy); g.stroke(); });
     }
     // chimenea
-    if (!h.sign && !ab) {
+    if (!h.sign && !ab && !h.noChimney) {
       const cx = w * 0.7;
       rr(g, cx, rTop - 14, 18, 30, 3); fs(g, '#b5654a');
       g.strokeStyle = 'rgba(0,0,0,.2)'; g.lineWidth = 1; for (let yy = rTop - 8; yy < rTop + 14; yy += 6) { g.beginPath(); g.moveTo(cx + 1, yy); g.lineTo(cx + 17, yy); g.stroke(); }
@@ -464,9 +574,10 @@ function buildArt() {
   ];
   SPR.bush = bushSprite();
   SPR.hay = haySprite();
-  SPR.houses = ERA.houses.map(houseSprite);
+  SPR.houses = Z.houses.map(houseSprite);
+  SPR.wheat = wheatSprite();
   chimneys.length = 0;
-  ERA.houses.forEach(h => { if (!h.sign && !h.abandoned) { const G = houseGeom(h); chimneys.push({ x: h.x * TILE + G.w * 0.7 + 9, y: h.y * TILE + G.rTop - 20 }); } });
+  Z.houses.forEach(h => { if (!h.sign && !h.abandoned && !h.noChimney) { const G = houseGeom(h); chimneys.push({ x: h.x * TILE + G.w * 0.7 + 9, y: h.y * TILE + G.rTop - 20 }); } });
 }
 
 /* =========================================================
@@ -692,7 +803,7 @@ function drawParts() {
    ESTADO DEL JUEGO
    ========================================================= */
 let state = 'intro';
-let player, guards, villagers, baskets, coins, bushes, clockmaker, line, spots = [], lola, elder;
+let player, guards, villagers, baskets, coins, bushes, clockmaker, line, spots = [], lola, elder, znpcs = [];
 let pieces = 0, bought = false, time = 0, camShake = 0;
 const bubbles = [];
 let diary = [];
@@ -767,8 +878,8 @@ function darkness() {                 // 0 = pleno día, 1 = noche cerrada
 }
 const duskGlow = () => Math.max(0, 1 - Math.abs(hour - 19.2) / 1.4, 1 - Math.abs(hour - 6) / 1.2);
 function clockStr() { const h = Math.floor(hour), m = Math.floor((hour - h) * 6) * 10; return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`; }
-function doorPos(i) { const h = ERA.houses[i]; return { x: (h.x + h.w / 2) * TILE, y: (h.y + h.h) * TILE + 12 }; }
-const lampPos = () => ERA.lamps.map(P);
+function doorPos(i) { const h = Z.houses[i]; return { x: (h.x + h.w / 2) * TILE, y: (h.y + h.h) * TILE + 12 }; }
+const lampPos = () => Z.lamps.map(P);
 function litAt(p) { return darkness() < 0.5 || lampPos().some(l => dist(l, p) < 115); }
 function houseWindows(h) {
   const G = houseGeom(h), out = [];
@@ -778,33 +889,82 @@ function houseWindows(h) {
 const windowsLit = () => (hour >= 18.5 && hour < 23.5) || (hour >= 5 && hour < 7);
 
 function makePlayer() {
-  const s = P(ERA.start);
+  const s = P(Z.start || ERA.start);
   return { x: s.x, y: s.y, r: 11, dir: Math.PI / 2, coins: 0, disguised: false, hidden: false, running: false, moving: false, stamina: 1, stealT: 0, step: 0, seed: 1, dustT: 0, inBush: null,
-    inv: { rod: false, basket: false, map: false, suit: false, apple: 0, fish: 0, bigfish: 0 }, snackT: 0 };
+    inv: { rod: false, basket: false, map: false, suit: false, apple: 0, fish: 0, bigfish: 0, mush: 0, egg: 0 }, snackT: 0 };
 }
 function resetGuards() {
-  guards = ERA.guards.map((path, i) => {
+  guards = Z.guards.map((path, i) => {
     const wps = path.map(P);
     return { x: wps[0].x, y: wps[0].y, r: 12, dir: 0, wps, wi: 1 % wps.length, state: 'patrol', alert: 0, lost: 0, timer: 0, path: null, repath: 0, lastSeen: null, target: null, step: 0, seed: i * 2.3 };
   });
 }
-function initWorld() {
-  if (scene !== 'town') exitScene();
-  player = makePlayer();
+// Crea lo que hay en la zona actual: guardias, vecinos, objetos, personajes...
+function spawnZone() {
   resetGuards();
-  const pz = ERA.plaza;
-  villagers = ERA.villagers.map((v, i) => {
-    const x = (pz.x + 1 + Math.random() * (pz.w - 2)) * TILE, y = (pz.y + 1 + Math.random() * (pz.h - 2)) * TILE;
-    return { look: 'v' + i, rumor: v.rumor, idx: i, x, y, r: 11, dir: Math.random() * 6, tx: x, ty: y, wait: Math.random() * 2, cool: 0, step: 0, seed: Math.random() * 10, path: null, repath: 0, inside: false };
+  const pz = Z.plaza;
+  villagers = Z.villagers.map((v, i) => {
+    const A = v.area || (pz ? [pz.x, pz.y, pz.w, pz.h] : [4, 4, COLS - 8, ROWS - 8]);
+    const x = (A[0] + 1 + Math.random() * (A[2] - 2)) * TILE, y = (A[1] + 1 + Math.random() * (A[3] - 2)) * TILE;
+    return { look: 'v' + i, rumor: v.rumor, idx: i, area: A, x, y, r: 11, dir: Math.random() * 6, tx: x, ty: y, wait: Math.random() * 2, cool: 0, step: 0, seed: Math.random() * 10, path: null, repath: 0, inside: false };
   });
-  baskets = ERA.baskets.map(p => ({ ...P(p), full: true, t: 0, wob: 0 }));
-  coins = ERA.coins.map(p => ({ ...P(p), taken: false }));
-  bushes = [...ERA.bushes.map(p => ({ ...P(p), type: 'bush', wob: 0 })), ...ERA.hay.map((p, i) => ({ ...P(p), type: 'hay', key: i === ERA.keyHay, wob: 0 }))];
+  baskets = Z.baskets.map(p => ({ ...P(p), full: true, t: 0, wob: 0 }));
+  coins = Z.coins.map(p => ({ ...P(p), taken: false }));
+  bushes = [...Z.bushes.map(p => ({ ...P(p), type: 'bush', wob: 0 })), ...Z.hay.map((p, i) => ({ ...P(p), type: 'hay', key: i === Z.keyHay, wob: 0 }))];
+  line = Z.clothesline ? P(Z.clothesline) : null;
+  spots = Z.spots.map(sp => ({ ...sp, ...P(sp.at) }));
+  elder = Z.elder ? { ...P(Z.elder), r: 11, dir: Math.PI / 2, step: 0, seed: 9 } : null;
+  const s1 = Z.shopStall && P(Z.shopStall), s2 = Z.buyStall && P(Z.buyStall);
+  shopkeeper = s1 ? { x: s1.x, y: s1.y - 8, r: 11, dir: Math.PI / 2, step: 0, seed: 5 } : null;
+  fruitseller = s2 ? { x: s2.x, y: s2.y - 8, r: 11, dir: Math.PI / 2, step: 0, seed: 6 } : null;
+  const C = Z.collect || ERA.collect;
+  apples = Z.apples.map(p => ({ ...P(p), takenDay: 0, kind: C.kind || ST.collect }));
+  znpcs = Z.npcs.map(n => ({ ...n, ...P(n.at), r: 11, dir: n.dir ?? Math.PI / 2, step: 0, seed: n.seed || 3, away: false }));
+  fishing = null; bubbles.length = 0; parts.length = 0;
+}
+// Cada zona recuerda qué monedas, cestas y frutos se han cogido
+function storeZone() {
+  if (!coins) return;
+  zoneMem[zoneId] = { coins: coins.map(c => c.taken), baskets: baskets.map(b => [b.full, Math.round(b.t)]), apples: apples.map(a => a.takenDay) };
+}
+function restoreZone() {
+  const m = zoneMem[zoneId]; if (!m) return;
+  (m.coins || []).forEach((t, i) => { if (coins[i]) coins[i].taken = t; });
+  (m.baskets || []).forEach(([f, t], i) => { if (baskets[i]) { baskets[i].full = f; baskets[i].t = t; } });
+  (m.apples || []).forEach((t, i) => { if (apples[i]) apples[i].takenDay = t; });
+}
+function loadZone(id) {
+  storeZone();
+  zoneId = id; Z = zoneData(id); ST = { ...ERA.style, ...(Z.style || {}) };
+  buildMap(); townMap = map; buildGround(); buildArt();
+  spawnZone(); restoreZone();
+  if (Z.enter) Z.enter();
+}
+// Cruza a otra zona por un camino del borde del mapa
+function changeZone(to, at) {
+  if (state !== 'play' || scene !== 'town') return;
+  sfx('cloth');
+  fadeSwap(() => {
+    loadZone(to);
+    const p = P(at); player.x = p.x; player.y = p.y; player.vx = player.vy = 0; player.hidden = false; player.inBush = null;
+    toast(`📍 ${zoneName(to)}`, 2200);
+    if (Z.diary) addDiary('zone' + chapter + '_' + to, Z.diary);
+    if (typeof placeByTime === 'function') placeByTime();
+  });
+}
+function exitAt() {
+  if (!Z.exits) return null;
+  const tx = Math.floor(player.x / TILE), ty = Math.floor(player.y / TILE);
+  const side = tx <= 0 ? 'W' : tx >= COLS - 1 ? 'E' : ty <= 0 ? 'N' : ty >= ROWS - 1 ? 'S' : null;
+  return side && Z.exits[side];
+}
+function initWorld(zone = 'town') {
+  if (scene !== 'town') exitScene();
+  zoneMem = {}; coins = null;
+  loadZone(zone);
+  player = makePlayer();
   clockmaker = { ...P(ERA.clockmaker || [0, 0]), r: 11, dir: Math.PI / 2, step: 0, seed: 4 };
   lola = { x: 0, y: 0, r: 11, dir: Math.PI / 2, step: 0, seed: 8 };
-  elder = ERA.elder ? { ...P(ERA.elder), r: 11, dir: Math.PI / 2, step: 0, seed: 9 } : null;
-  line = P(ERA.clothesline);
-  spots = ERA.spots.map(sp => ({ ...sp, ...P(sp.at) }));
   bubbles.length = 0; parts.length = 0;
   diary = [];
   pieces = ERA.pieceBase || 0; bought = false;
@@ -818,26 +978,20 @@ function initWorld() {
   job = { active: false, targets: [], delivered: [], doneDay: 0 };
   flags = {};
   door.ent = { x: door.x, y: door.y };
-  const s1 = P(ERA.shopStall), s2 = P(ERA.buyStall);
-  shopkeeper = { x: s1.x, y: s1.y - 8, r: 11, dir: Math.PI / 2, step: 0, seed: 5 };
-  fruitseller = { x: s2.x, y: s2.y - 8, r: 11, dir: Math.PI / 2, step: 0, seed: 6 };
-  apples = ERA.apples.map(p => ({ ...P(p), takenDay: 0 }));
-  fishing = null;
   if (ERA.init) ERA.init();
 }
-// Cambia de época: nuevo mapa, nuevo arte, nuevos personajes
+// Cambia de época: nuevos personajes, interiores y música (el mapa lo crea initWorld)
 function setEra(i) {
   if (scene !== 'town') exitScene();
-  chapter = i; ERA = ERAS[i];
-  map = []; buildMap(); townMap = map;
-  buildGround(); buildArt(); applyEraLooks();
+  chapter = i; ERA = ERAS[i]; ERA.zones = ERA.zones || {};
+  applyEraLooks();
   ROOMS = ERA.rooms || {};
   for (const id in ROOMS) delete ROOMS[id].map;
   setMusic();
 }
 // Coloca a los vecinos según la hora (al cargar o despertar)
 function placeByTime() {
-  villagers.forEach(v => { v.inside = isNight(); if (v.inside) Object.assign(v, doorPos(ERA.villagers[v.idx].home)); v.path = null; });
+  villagers.forEach(v => { v.inside = isNight(); if (v.inside) Object.assign(v, doorPos(Z.villagers[v.idx].home)); v.path = null; });
 }
 const price = () => houseOpen ? 5 : ERA.price;
 function emote(e, ch, t = 1.3) { e.emote = { ch, t, max: t }; }
@@ -1045,23 +1199,26 @@ addEventListener('blur', () => setRun(false));
 function interactables() {
   if (scene !== 'town') return roomInteractables();
   const list = spots.filter(sp => !sp.when || sp.when()).map(sp => ({ x: sp.x, y: sp.y, label: sp.label || 'Examinar', fn: sp.fn }));
-  if (!player.disguised) list.push({ ...line, label: 'Coger ropa', fn: takeClothes });
+  if (line && !player.disguised) list.push({ ...line, label: 'Coger ropa', fn: takeClothes });
   if (inHours(ERA.hours.market)) baskets.forEach(b => { if (b.full) list.push({ x: b.x, y: b.y, label: 'Coger', fn: () => steal(b) }); });
-  for (const id in ROOMS) list.push({ ...doorPos(ROOMS[id].house), label: inHours(ERA.hours[ROOMS[id].hoursKey]) ? 'Entrar' : 'Examinar', fn: () => enterRoom(id) });
+  for (const id in ROOMS) if ((ROOMS[id].zone || 'town') === zoneId) list.push({ ...doorPos(ROOMS[id].house), label: inHours(ERA.hours[ROOMS[id].hoursKey]) ? 'Entrar' : 'Examinar', fn: () => enterRoom(id) });
   if (inHours(ERA.hours.market)) {
-    list.push({ x: shopkeeper.x, y: shopkeeper.y + 30, label: 'Comprar', fn: openShop });
-    list.push({ x: fruitseller.x, y: fruitseller.y + 30, label: 'Hablar', fn: talkFruitseller });
+    if (shopkeeper) list.push({ x: shopkeeper.x, y: shopkeeper.y + 30, label: 'Comprar', fn: openShop });
+    if (fruitseller) list.push({ x: fruitseller.x, y: fruitseller.y + 30, label: 'Hablar', fn: talkFruitseller });
   }
-  if (player.inv.rod && !fishing && player.x > 43.4 * TILE && Math.abs(player.y - 17 * TILE) > 1.4 * TILE)
-    list.push({ x: player.x + 20, y: player.y, label: 'Pescar', fn: startFishing });
-  if (job.active) job.targets.forEach(t => { if (!job.delivered.includes(t)) list.push({ ...doorPos(ERA.deliveries[t].house), label: ERA.job.label, fn: () => deliver(t) }); });
+  if (player.inv.rod && !fishing && waterNear()) list.push({ x: player.x, y: player.y + 38, label: 'Pescar', fn: startFishing });
+  if (job.active && inTown()) job.targets.forEach(t => { if (!job.delivered.includes(t)) list.push({ ...doorPos(ERA.deliveries[t].house), label: ERA.job.label, fn: () => deliver(t) }); });
   villagers.forEach(v => { if (!v.inside) list.push({ x: v.x, y: v.y, label: 'Hablar', fn: () => talkVillager(v) }); });
   bushes.forEach(b => { if (b.type === 'hay') list.push({ x: b.x, y: b.y, label: 'Examinar', fn: () => searchHay(b) }); });
-  list.push({ ...door, label: 'Examinar', fn: ERA.doorFn || tryDoor });
+  if (inTown()) {
+    list.push({ ...door, label: 'Examinar', fn: ERA.doorFn || tryDoor });
+    const [hx, hy] = ERA.hollow;
+    list.push({ x: (hx + 0.5) * TILE, y: (hy + 1.1) * TILE, label: 'Examinar', fn: searchHollow });
+    if (watcher.note) list.push({ ...watcher.note, label: 'Examinar', fn: readWatcherNote });
+  }
   if (elder && !elder.away) list.push({ x: elder.x, y: elder.y, label: 'Hablar', fn: ERA.talkElder });
-  const [hx, hy] = ERA.hollow;
-  list.push({ x: (hx + 0.5) * TILE, y: (hy + 1.1) * TILE, label: 'Examinar', fn: searchHollow });
-  if (watcher.note) list.push({ ...watcher.note, label: 'Examinar', fn: readWatcherNote });
+  znpcs.forEach(n => { if (!n.away && n.talk) list.push({ x: n.x, y: n.y, label: n.label || 'Hablar', fn: () => n.talk(n) }); });
+  if (Z.interact) list.push(...Z.interact());
   return list;
 }
 function nearestInteractable() {
@@ -1210,11 +1367,11 @@ function talkFruitseller() {
   const f = fruitseller, inv = player.inv;
   f.hop = 0.35; f.dir = angleTo(f, player);
   if (!player.disguised) { sfx('no'); say(f, ERA.sellerInfo.rude, 3); return; }
-  const S = ERA.sell, total = inv.apple * S.apple + inv.fish * S.fish + inv.bigfish * S.bigfish;
+  const S = ERA.sell, EM = { apple: ERA.collect.emoji, fish: '🐟', bigfish: '🐠', mush: '🍄' };
+  const total = Object.keys(S).reduce((t, k) => t + (inv[k] || 0) * S[k], 0);
   if (!total) { say(f, pick(ERA.sellerInfo.idle), 3.5); return; }
   const parts = [];
-  if (inv.apple) parts.push(`${inv.apple} ${ERA.collect.emoji}`); if (inv.fish) parts.push(`${inv.fish} 🐟`); if (inv.bigfish) parts.push(`${inv.bigfish} 🐠`);
-  inv.apple = inv.fish = inv.bigfish = 0;
+  for (const k in S) if (inv[k]) { parts.push(`${inv[k]} ${EM[k] || ''}`); inv[k] = 0; }
   player.coins += total; sfx('win'); flyCoins(f.x, f.y - 30, Math.min(total, 6));
   say(f, `${parts.join(' + ')}... ¡Toma, ${total} monedas!`, 3);
   addDiary('sold', ERA.sellerInfo.diary);
@@ -1222,9 +1379,20 @@ function talkFruitseller() {
 }
 
 // ----- Pesca -----
+// Agua a un paso del jugador (para pescar)
+function waterNear() {
+  if (scene !== 'town') return null;
+  const px = player.x / TILE, py = player.y / TILE; let best = null, bd = 1.45;
+  for (let y = Math.floor(py) - 2; y <= Math.floor(py) + 2; y++) for (let x = Math.floor(px) - 2; x <= Math.floor(px) + 2; x++) {
+    if (!map[y] || map[y][x] !== WATER) continue;
+    const d = Math.hypot(x + .5 - px, y + .5 - py); if (d < bd) { bd = d; best = { x: (x + .5) * TILE, y: (y + .5) * TILE }; }
+  }
+  return best;
+}
 function startFishing() {
-  fishing = { phase: 'wait', t: 5 + Math.random() * 6, bob: { x: 45.45 * TILE, y: player.y - 2 } };
-  player.dir = 0; player.reach = 0.4; sfx('cloth');
+  const w = waterNear(); if (!w) return;
+  fishing = { phase: 'wait', t: 5 + Math.random() * 6, bob: { x: w.x + (Math.random() - .5) * 10, y: w.y + (Math.random() - .5) * 8 } };
+  player.dir = angleTo(player, fishing.bob); player.reach = 0.4; sfx('cloth');
   puff(fishing.bob.x, fishing.bob.y, 4, '#cfe8f5');
 }
 function updateFishing(dt) {
@@ -1252,14 +1420,16 @@ function reelIn() {
 // ----- Manzanas del bosque -----
 const appleCap = () => player.inv.basket ? 10 : 3;
 function updateApples() {
+  const C = Z.collect || ERA.collect, key = C.inv || 'apple';
   for (const a of apples) {
     if (a.takenDay >= day || dist(a, player) > 22) continue;
-    if (player.inv.apple >= appleCap()) {
-      if (!(flags.fullT > time)) { flags.fullT = time + 4; say(player, player.inv.basket ? ERA.collect.fullBag : ERA.collect.full, 2); }
+    if (player.inv[key] >= appleCap()) {
+      if (!(flags.fullT > time)) { flags.fullT = time + 4; say(player, player.inv.basket ? C.fullBag : C.full, 2); }
       continue;
     }
-    a.takenDay = day; player.inv.apple++; sfx('coin'); leaves(a.x, a.y - 6, 4, ERA.style.collect === 'apple' ? '#d6453a' : '#bfe3d0');
-    say(player, `${ERA.collect.emoji} ${player.inv.apple}/${appleCap()}`, 1);
+    a.takenDay = day; player.inv[key]++; sfx('coin'); leaves(a.x, a.y - 6, 4, C.color || (ST.collect === 'apple' ? '#d6453a' : '#bfe3d0'));
+    say(player, `${C.emoji} ${player.inv[key]}/${appleCap()}`, 1);
+    if (C.diary) addDiary('collect_' + key, C.diary);
   }
 }
 
@@ -1268,17 +1438,28 @@ function openMap() {
   if (!player.inv.map || (state !== 'play' && state !== 'map')) return;
   if (state === 'map') { closeMap(); return; }
   state = 'map'; setDuck(0.5); sfx('cloth');
-  showScreen(`<h2>🗺️ Villarreloj</h2><canvas id="mapCv"></canvas><br><button id="mapClose">Cerrar</button>`);
+  showScreen(`<h2>🗺️ ${zoneName(zoneId)}</h2><canvas id="mapCv"></canvas><br><button id="mapClose">Cerrar</button>`);
   const c = $('mapCv'), S = 10; c.width = COLS * S; c.height = ROWS * S; const g = c.getContext('2d');
-  const col = { [GRASS]: '#9cc46a', [ROAD]: '#d9c08e', [PLAZA]: '#cdb894', [HOUSE]: '#9cc46a', [TREE]: '#4d8a46', [WATER]: '#5fa8d3', [BRIDGE]: '#a8794a' };
-  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) { g.fillStyle = col[map[y][x]]; g.fillRect(x * S, y * S, S, S); }
+  const col = { [GRASS]: '#9cc46a', [ROAD]: ST.road === 'asphalt' ? '#8c8f96' : '#d9c08e', [PLAZA]: '#cdb894', [HOUSE]: '#9cc46a', [TREE]: '#4d8a46', [WATER]: '#5fa8d3', [BRIDGE]: '#a8794a', [FURN]: '#b59a6a' };
+  const sand = new Set(Z._sand.map(([x, y]) => y * COLS + x));
+  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) { const k = y * COLS + x; g.fillStyle = Z._fieldSet.has(k) ? '#d8b85c' : sand.has(k) ? '#ead6a0' : col[map[y][x]]; g.fillRect(x * S, y * S, S, S); }
   g.textAlign = 'center'; g.font = 'bold 11px Trebuchet MS';
-  ERA.houses.forEach(h => {
+  Z.houses.forEach(h => {
     g.fillStyle = h.roof; g.strokeStyle = '#3a2a1e'; g.lineWidth = 2; g.fillRect(h.x * S, h.y * S, h.w * S, h.h * S); g.strokeRect(h.x * S, h.y * S, h.w * S, h.h * S);
     const label = h.sign || (h.abandoned ? '?' : '');
     if (label) { g.fillStyle = '#fff'; g.fillText(label, (h.x + h.w / 2) * S, (h.y + h.h / 2) * S + 4); }
   });
-  [[ERA.shopStall, ERA.mapIcons[0]], [ERA.buyStall, ERA.mapIcons[1]]].forEach(([p, e]) => { g.font = '16px sans-serif'; g.fillText(e, p[0] * S, p[1] * S + 6); });
+  [[Z.shopStall, ERA.mapIcons[0]], [Z.buyStall, ERA.mapIcons[1]], ...(Z.mapIcons || [])].forEach(([p, e]) => { if (!p) return; g.font = '16px sans-serif'; g.fillText(e, p[0] * S, p[1] * S + 6); });
+  // salidas hacia otras zonas
+  g.font = 'bold 12px Trebuchet MS';
+  Object.entries(Z.exits || {}).forEach(([side, e]) => {
+    const [x, y] = e.at, tx = side === 'W' ? 4 : side === 'E' ? COLS - 4 : x, ty = side === 'N' ? 2.5 : side === 'S' ? ROWS - 2 : y;
+    const label = (side === 'W' ? '← ' : '') + zoneName(e.to) + (side === 'E' ? ' →' : '');
+    g.textAlign = side === 'W' ? 'left' : side === 'E' ? 'right' : 'center';
+    g.lineWidth = 3; g.strokeStyle = '#3a2a1e'; g.strokeText(label, (side === 'W' ? 1 : side === 'E' ? COLS - 1 : tx) * S, ty * S - 6);
+    g.fillStyle = '#fff6d8'; g.fillText(label, (side === 'W' ? 1 : side === 'E' ? COLS - 1 : tx) * S, ty * S - 6);
+  });
+  g.textAlign = 'center';
   g.fillStyle = '#e8402a'; g.strokeStyle = '#fff'; g.lineWidth = 2;
   g.beginPath(); g.arc(player.x / TILE * S, player.y / TILE * S, 6, 0, Math.PI * 2); g.fill(); g.stroke();
   $('mapClose').onclick = closeMap;
@@ -1343,7 +1524,7 @@ function leaveRoom() {
   });
 }
 function restoreGuard(g, chasing) {
-  const d = roomReturn || doorPos(4);
+  const d = roomReturn || P(Z.start || ERA.start);
   g.x = d.x; g.y = d.y + 6; g.inRoom = false; g.path = null;
   setState(g, chasing ? 'chase' : 'investigate'); g.target = { x: d.x, y: d.y + 30 }; g.alert = 0.5;
 }
@@ -1876,6 +2057,10 @@ function updatePlayer(dt) {
   const bush = scene === 'town' ? bushes.find(b => dist(b, player) < 19) || null : null;
   if (bush && !player.inBush) { bush.wob = 0.5; sfx('rustle'); leaves(bush.x, bush.y - 10, 5, bush.type === 'hay' ? '#e6c25a' : '#5aa64e'); }
   player.inBush = bush; player.hidden = !!bush;
+  // trigal: andando (sin correr) no te ven entre las espigas
+  const inField = !bush && scene === 'town' && Z._fieldSet && Z._fieldSet.has(Math.floor(player.y / TILE) * COLS + Math.floor(player.x / TILE)) && !player.running;
+  if (inField && !player.inField) { sfx('rustle'); leaves(player.x, player.y - 14, 4, '#e6c25a'); }
+  player.inField = inField; if (inField) player.hidden = true;
   if (bush && player.moving && Math.random() < 0.05) bush.wob = Math.max(bush.wob, 0.2);
   if (scene === 'town') for (const c of coins) if (!c.taken && dist(c, player) < 22) { c.taken = true; player.coins += 1; sfx('coin'); sparkles(c.x, c.y - 6, 6); say(player, '+1 🪙', 1); }
 }
@@ -1947,12 +2132,12 @@ function villagerAlarm(v) {
   if (!player.disguised) addDiary('stares', 'La gente me señala y avisa a los guardias. Con esta ropa llamo demasiado la atención.');
 }
 function pickVillagerTarget(v) {
-  const pz = ERA.plaza;
-  v.tx = (pz.x + 0.8 + Math.random() * (pz.w - 1.6)) * TILE; v.ty = (pz.y + 0.8 + Math.random() * (pz.h - 1.6)) * TILE;
+  const A = v.area;
+  v.tx = (A[0] + 0.8 + Math.random() * (A[2] - 1.6)) * TILE; v.ty = (A[1] + 0.8 + Math.random() * (A[3] - 1.6)) * TILE;
 }
 function updateVillager(v, dt) {
   v.cool -= dt;
-  const home = doorPos(ERA.villagers[v.idx].home);
+  const home = doorPos(Z.villagers[v.idx].home);
   if (isNight()) {                       // de noche, cada vecino se va a su casa
     if (!v.inside && goTo(v, home.x, home.y, 60, dt) < 12) { v.inside = true; if (dist(v, player) < 300) sfx('door'); }
     return;
@@ -1994,6 +2179,18 @@ function updateWatcher(dt) {
   if (d < 330 && los(watcher.x, watcher.y, player.x, player.y)) watcher.alpha = Math.min(1, watcher.alpha + dt * 1.5);
   if (d < 165 && watcher.alpha > 0.3) { watcher.fading = true; sfx('puff'); puff(watcher.x, watcher.y - 30, 14, '#3a3446'); }
 }
+// Personajes propios de cada zona: miran al jugador y se van a casa fuera de su horario
+function updateZnpcs(dt) {
+  for (const n of znpcs) {
+    const away = !!n.hours && !inHours(n.hours);
+    if (away !== n.away) { n.away = away; if (dist(n, player) < 300) puff(n.x, n.y - 20, 6, '#fbf6ea'); }
+    if (away) continue;
+    if (dist(n, player) < 150) turnTo(n, angleTo(n, player), dt, 3);
+    else if (n.face !== undefined) turnTo(n, n.face, dt, 2);
+    if (n.update) n.update(n, dt);
+  }
+}
+const zn = id => znpcs.find(n => n.id === id);
 function updateClock(dt) {
   hour += dt * 24 / DAY_SECONDS;
   if (hour >= 24) { hour -= 24; day++; }
@@ -2017,6 +2214,7 @@ function update(dt) {
     tension += ((roomGuard && roomGuard.rstate === 'chase' ? 1 : 0) - tension) * Math.min(1, dt * 2);
     return;
   }
+  const ex = exitAt(); if (ex) { changeZone(ex.to, ex.at); return; }
   if (fishing) updateFishing(dt);
   updateApples();
   if (flags.stolePiece && !flags.stoleDone && !guards.some(g => g.state === 'chase')) {
@@ -2025,8 +2223,9 @@ function update(dt) {
     setTimeout(showWin, 900);
   }
   if (ERA.update) ERA.update(dt);
-  updateCat(dt);
-  updateWatcher(dt);
+  if (Z.update) Z.update(dt);
+  updateZnpcs(dt);
+  if (inTown()) { updateCat(dt); updateWatcher(dt); }
   for (const g of guards) { updateGuard(g, dt); if (state !== 'play') return; }
   for (const v of villagers) updateVillager(v, dt);
   for (const b of baskets) if (!b.full) { b.t -= dt; if (b.t <= 0) b.full = true; }
@@ -2038,7 +2237,7 @@ function update(dt) {
 }
 // Animaciones que siguen aunque el juego esté en pausa (p. ej. al ser atrapado)
 function tickAnims(dt) {
-  const ents = [player, ...guards, ...villagers, clockmaker, baker, shopkeeper, fruitseller, cat, watcher, lola, elder].filter(Boolean);
+  const ents = [player, ...guards, ...villagers, ...znpcs, clockmaker, baker, shopkeeper, fruitseller, cat, watcher, lola, elder].filter(Boolean);
   if (room) for (const h of room.hides) if (h.wob > 0) h.wob = Math.max(0, h.wob - dt);
   for (const e of ents) {
     for (const k of ['hop', 'shake', 'reach', 'spin', 'raise']) if (e[k] > 0) e[k] = Math.max(0, e[k] - dt);
@@ -2063,13 +2262,13 @@ function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /*
 function saveGame() {
   if (!player || state === 'intro') return;
   const data = {
-    v: 1, date: Date.now(), chapter,
+    v: 1, date: Date.now(), chapter, zone: zoneId,
     player: { x: scene === 'town' ? player.x : roomReturn.x, y: scene === 'town' ? player.y : roomReturn.y, coins: player.coins, disguised: player.disguised, dir: player.dir },
     pieces, bought, diary, secrets: [...secrets], hasKey, houseOpen, hollowDone, told: !!clockmaker.toldValverde,
     cat: { wi: cat.wi, x: cat.x, y: cat.y, seen: cat.seen },
     watcher: { i: watcher.i, gone: watcher.gone, note: watcher.note, x: watcher.x, y: watcher.y },
-    coins: coins.map(c => c.taken), baskets: baskets.map(b => [b.full, Math.round(b.t)]),
-    hour, day, job, flags, inv: player.inv, apples: apples.map(a => a.takenDay),
+    zoneMem: (storeZone(), zoneMem),
+    hour, day, job, flags, inv: player.inv,
   };
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch (e) { return; }
   const ic = $('saveIcon'); ic.classList.add('on'); setTimeout(() => ic.classList.remove('on'), 1200);
@@ -2077,17 +2276,16 @@ function saveGame() {
 function loadGame() {
   const d = readSave(); if (!d) return false;
   if ((d.chapter || 0) !== chapter) setEra(d.chapter || 0);
-  initWorld();
+  initWorld(d.zone && (d.zone === 'town' || ERA.zones[d.zone]) ? d.zone : 'town');
   Object.assign(player, d.player);
   pieces = d.pieces; bought = d.bought; diary = d.diary || []; secrets = new Set(d.secrets);
   hasKey = d.hasKey; houseOpen = d.houseOpen; hollowDone = d.hollowDone; clockmaker.toldValverde = d.told;
   Object.assign(cat, d.cat); cat.moving = false;
   Object.assign(watcher, d.watcher); watcher.alpha = 0; watcher.fading = false;
-  d.coins.forEach((t, i) => { if (coins[i]) coins[i].taken = t; });
-  d.baskets.forEach(([f, t], i) => { if (baskets[i]) { baskets[i].full = f; baskets[i].t = t; } });
+  zoneMem = d.zoneMem || { town: { coins: d.coins, baskets: d.baskets, apples: d.apples } };
+  restoreZone();
   if (d.hour !== undefined) { hour = d.hour; day = d.day; job = d.job; flags = d.flags || {}; }
   if (d.inv) Object.assign(player.inv, d.inv);
-  if (d.apples) d.apples.forEach((t, i) => { if (apples[i]) apples[i].takenDay = t; });
   placeByTime();
   return true;
 }
@@ -2260,6 +2458,7 @@ function showCaught() {
       addDiary('piece_taken', ERA.texts.caughtPiece);
     }
     player.coins -= lost; player.disguised = false; player.stealT = 0;
+    if (!inTown()) loadZone('town');
     const j = P(ERA.jail); player.x = j.x; player.y = j.y; player.stamina = 1; player.dir = Math.PI / 2;
     resetGuards(); bubbles.length = 0;
     addDiary('caught', 'Me han pillado y me han quitado parte de lo que tenía. Tengo que ser más discreto.');
@@ -2311,13 +2510,45 @@ function resize() {
 addEventListener('resize', resize);
 
 function drawWater(x0, x1, y0, y1) {
-  if (45 < x0 || 45 > x1) return;
-  ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 2; ctx.lineCap = 'round';
-  for (let ty = y0; ty <= y1; ty++) {
-    if (map[ty][45] !== WATER) continue;
-    const x = 45 * TILE, y = ty * TILE, o = Math.sin(time * 2 + ty) * 5;
-    ctx.beginPath(); ctx.moveTo(x + 9 + o, y + 12); ctx.lineTo(x + 19 + o, y + 12); ctx.moveTo(x + 18 - o, y + 29); ctx.lineTo(x + 30 - o, y + 29); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.beginPath();
+  for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
+    if (map[ty][tx] !== WATER || (tx + ty * 3) % 2) continue;
+    const x = tx * TILE, y = ty * TILE, o = Math.sin(time * 2 + ty + tx * 0.7) * 5;
+    ctx.moveTo(x + 9 + o, y + 12); ctx.lineTo(x + 19 + o, y + 12); ctx.moveTo(x + 18 - o, y + 29); ctx.lineTo(x + 30 - o, y + 29);
   }
+  ctx.stroke();
+}
+// Valla de madera (une los postes vecinos)
+function drawFence(tx, ty) {
+  const x = tx * TILE + 20, y = ty * TILE + 30, F = Z._fenceSet;
+  if (F.has(ty * COLS + tx + 1)) { rr(ctx, x, y - 24, TILE, 5, 2); fs(ctx, '#c08f55', OUTL, 1.3); rr(ctx, x, y - 13, TILE, 5, 2); fs(ctx, '#c08f55', OUTL, 1.3); }
+  if (F.has((ty + 1) * COLS + tx)) { rr(ctx, x - 2.5, y - 20, 5, TILE, 2); fs(ctx, '#c08f55', OUTL, 1.2); }
+  rr(ctx, x - 4, y - 30, 8, 32, 2); fs(ctx, '#9a6a3a', OUTL, 1.6);
+}
+// Poste con la flecha hacia otra zona
+function drawSignpost(e, side) {
+  const p = P(e.sign), name = zoneName(e.to), left = side === 'W' || (side !== 'E' && e.at[0] < COLS / 2);
+  ell(ctx, p.x + 2, p.y + 3, 10, 4); ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fill();
+  rr(ctx, p.x - 3, p.y - 56, 6, 58, 2); fs(ctx, '#8a5a33');
+  ctx.font = 'bold 10px Trebuchet MS';
+  const w = Math.max(64, ctx.measureText(name).width + 26), x0 = left ? p.x - w + 14 : p.x - 14, y0 = p.y - 58;
+  ctx.beginPath();
+  if (left) { ctx.moveTo(x0, y0 + 9); ctx.lineTo(x0 + 10, y0); ctx.lineTo(x0 + w, y0); ctx.lineTo(x0 + w, y0 + 18); ctx.lineTo(x0 + 10, y0 + 18); }
+  else { ctx.moveTo(x0, y0); ctx.lineTo(x0 + w - 10, y0); ctx.lineTo(x0 + w, y0 + 9); ctx.lineTo(x0 + w - 10, y0 + 18); ctx.lineTo(x0, y0 + 18); }
+  ctx.closePath(); fs(ctx, '#e8cf9a', OUTL, 1.8);
+  ctx.fillStyle = '#4a2e18'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(name, x0 + w / 2 + (left ? 4 : -4), y0 + 9.5); ctx.textBaseline = 'alphabetic';
+}
+// Escondido en el trigal: solo asoman los ojos
+function drawWheatHide() {
+  const sw = Math.sin(time * 3) * 0.03;
+  drawSprite(SPR.wheat, player.x, player.y + 12, 1, 1, sw);
+  const blink = (time % 2.6) < 0.12, fx = Math.cos(player.dir) * 3;
+  [-1, 1].forEach(sd => {
+    ell(ctx, player.x + fx + sd * 5.5, player.y - 30, 3.6, blink ? 0.6 : 4.4); fs(ctx, '#fffaf0', OUTL, 1.2);
+    if (!blink) { circ(ctx, player.x + fx * 1.6 + sd * 5.5, player.y - 29, 1.8); ctx.fillStyle = '#2a1d14'; ctx.fill(); }
+  });
+  drawSprite(SPR.wheat, player.x + 8, player.y + 16, 0.8, 0.75, -sw);
 }
 function drawClothesline() {
   const lx = line.x, ly = line.y;
@@ -2350,7 +2581,7 @@ function drawGroundProps() {
   for (const sp of spots) if (SPOT_DRAW[sp.type] && !sp.tall) SPOT_DRAW[sp.type](sp);
   // cestas (solo con el mercado abierto)
   if (inHours(ERA.hours.market)) for (const b of baskets) {
-    if (ERA.style.basket !== 'basket') { BASKET_DRAW[ERA.style.basket](b); continue; }
+    if (ST.basket !== 'basket') { BASKET_DRAW[ST.basket](b); continue; }
     const s = 1 + (b.wob > 0 ? Math.sin(b.wob * 40) * 0.08 : 0);
     ctx.save(); ctx.translate(b.x, b.y); ctx.scale(s, 1 / s);
     ell(ctx, 2, 10, 17, 5); ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fill();
@@ -2372,7 +2603,7 @@ function drawGroundProps() {
     ell(ctx, c.x - 2 * sx, yy - 2, 2 * sx + 0.3, 3); ctx.fillStyle = '#fff6c0'; ctx.fill();
   }
   // nota de la figura encapuchada
-  if (watcher.note) {
+  if (inTown() && watcher.note) {
     const n = watcher.note;
     rr(ctx, n.x - 9, n.y - 6, 18, 12, 2); fs(ctx, '#e8dcc0', OUTL, 1.4);
     ctx.strokeStyle = '#8a7a60'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(n.x - 9, n.y - 6); ctx.lineTo(n.x, n.y + 1); ctx.lineTo(n.x + 9, n.y - 6); ctx.stroke();
@@ -2408,8 +2639,11 @@ function drawBush(b) {
 function drawTree(tx, ty) {
   const x = tx * TILE + 20, y = ty * TILE + 34;
   const v = (tx * 7 + ty * 13) % 10 === 0 ? 2 : (tx + ty) % 2;
+  const behind = Math.abs(player.x - x) < 44 && player.y < y - 4 && player.y > y - 108;   // el jugador queda tapado: la copa se transparenta
+  if (behind) ctx.globalAlpha = 0.45;
   drawSprite(SPR.trees[v], x, y, 1, 1, Math.sin(time * 1.2 + tx * 0.7 + ty) * 0.025);
-  if (tx === ERA.hollow[0] && ty === ERA.hollow[1]) { ell(ctx, x, y - 10, 4.5, 6); fs(ctx, '#2a1a10', '#4a2e1a', 1.5); }
+  ctx.globalAlpha = 1;
+  if (inTown() && tx === ERA.hollow[0] && ty === ERA.hollow[1]) { ell(ctx, x, y - 10, 4.5, 6); fs(ctx, '#2a1a10', '#4a2e1a', 1.5); }
 }
 function drawHouseDyn(h, i) {
   const x = h.x * TILE, y = h.y * TILE, G = houseGeom(h);
@@ -2439,7 +2673,7 @@ function drawHouseDyn(h, i) {
 }
 function drawLamp(l) {
   const on = darkness() > 0.25;
-  if (ERA.style.lamp === 'modern') {
+  if (ST.lamp === 'modern') {
     // farola moderna con brazo curvo
     ell(ctx, l.x + 3, l.y + 3, 9, 3.5); ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fill();
     rr(ctx, l.x - 3, l.y - 86, 6, 88, 2); fs(ctx, '#5a6068');
@@ -2507,8 +2741,8 @@ function drawStall(p, col, sign, keeper, look) {
 }
 const BASKET_DRAW = {}, COLLECT_DRAW = {};
 function drawApples() {
-  if (ERA.style.collect !== 'apple') { for (const a of apples) if (a.takenDay < day) COLLECT_DRAW[ERA.style.collect](a); return; }
   for (const a of apples) if (a.takenDay < day) {
+    if (a.kind !== 'apple') { COLLECT_DRAW[a.kind](a); continue; }
     ell(ctx, a.x + 1, a.y + 6, 6, 2.4); ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fill();
     circ(ctx, a.x, a.y, 6); fs(ctx, '#d6453a', OUTL, 1.5);
     ell(ctx, a.x - 2, a.y - 2, 1.6, 2.2); ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.fill();
@@ -2517,7 +2751,7 @@ function drawApples() {
 }
 function drawRod() {
   const f = fishing, bob = f.bob, dip = f.phase === 'bite' ? 4 + Math.sin(time * 40) * 2 : Math.sin(time * 3) * 1.2;
-  const hx = player.x + 16, hy = player.y - 30, tx = player.x + 40, ty = player.y - 62;
+  const sd = bob.x >= player.x ? 1 : -1, hx = player.x + 16 * sd, hy = player.y - 30, tx = player.x + 40 * sd, ty = player.y - 62;
   ctx.strokeStyle = '#7a5434'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(tx, ty); ctx.stroke();
   ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(tx, ty); ctx.quadraticCurveTo(bob.x - 6, ty + 10, bob.x, bob.y + dip - 4); ctx.stroke();
   ell(ctx, bob.x, bob.y + dip + 2, 8 + Math.sin(time * 4) * 2, 2.5); ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.stroke();
@@ -2533,10 +2767,11 @@ function drawLighting(camX, camY) {
   if (lightCv.width !== cv.width || lightCv.height !== cv.height) { lightCv.width = cv.width; lightCv.height = cv.height; }
   const k = dpr * zoom, lights = [];
   const flick = Math.sin(time * 9) * 0.03 + Math.sin(time * 23) * 0.02;
-  lampPos().forEach(l => lights.push([l.x + (ERA.style.lamp === 'modern' ? 18 : 0), l.y - 40, 135 * (1 + flick), 1]));
+  lampPos().forEach(l => lights.push([l.x + (ST.lamp === 'modern' ? 18 : 0), l.y - 40, 135 * (1 + flick), 1]));
   guards.forEach(g => lights.push([g.x, g.y - 20, 95, 0.9]));
-  if (windowsLit()) ERA.houses.forEach(h => { if (!h.abandoned) houseWindows(h).forEach(w => lights.push([w.x, w.y + 18, 55, 0.75])); });
-  ERA.houses.forEach(h => { if (h.neon) lights.push([(h.x + h.w / 2) * TILE, (h.y + h.h) * TILE - 30, 120, 0.9]); });
+  if (windowsLit()) Z.houses.forEach(h => { if (!h.abandoned && !h.dark) houseWindows(h).forEach(w => lights.push([w.x, w.y + 18, 55, 0.75])); });
+  if (Z.lights) Z.lights(lights);
+  Z.houses.forEach(h => { if (h.neon) lights.push([(h.x + h.w / 2) * TILE, (h.y + h.h) * TILE - 30, 120, 0.9]); });
   lights.push([player.x, player.y - 25, 70, 0.4]);
   lctx.globalCompositeOperation = 'source-over';
   lctx.clearRect(0, 0, lightCv.width, lightCv.height);
@@ -2552,7 +2787,7 @@ function drawLighting(camX, camY) {
   ctx.drawImage(lightCv, 0, 0);
   // brillo cálido de farolas y faroles
   ctx.globalCompositeOperation = 'lighter';
-  for (const [x, y, r] of lights.slice(0, ERA.lamps.length + guards.length)) {
+  for (const [x, y, r] of lights.slice(0, Z.lamps.length + guards.length)) {
     const sx = (x - camX) * k, sy = (y - camY) * k, R = r * 0.55 * k;
     const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, R);
     g.addColorStop(0, `rgba(255,190,90,${0.22 * dk})`); g.addColorStop(1, 'rgba(255,190,90,0)');
@@ -2614,20 +2849,32 @@ function render() {
 
   // Objetos ordenados por profundidad
   const list = [];
-  ERA.houses.forEach((h, i) => list.push([(h.y + h.h) * TILE, () => drawHouseDyn(h, i)]));
-  for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) if (map[ty][tx] === TREE) list.push([ty * TILE + 34, () => drawTree(tx, ty)]);
+  Z.houses.forEach((h, i) => list.push([(h.y + h.h) * TILE, () => drawHouseDyn(h, i)]));
+  for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
+    const t = map[ty][tx];
+    if (t === TREE) list.push([ty * TILE + 34, () => drawTree(tx, ty)]);
+    else if (t === FURN && Z._fenceSet.has(ty * COLS + tx)) list.push([ty * TILE + 30, () => drawFence(tx, ty)]);
+  }
   bushes.forEach(b => list.push([b.y + 14, () => drawBush(b)]));
-  list.push([line.y, drawClothesline]);
+  if (line) list.push([line.y, drawClothesline]);
   lampPos().forEach(l => list.push([l.y, () => drawLamp(l)]));
-  ERA.stalls.forEach(st => { const p = P(ERA[st.at]); list.push([p.y + 14, () => drawStall(p, st.col, st.sign, st.kind === 'shop' ? shopkeeper : fruitseller, st.keeper)]); });
+  Z.props.forEach(pr => { const p = P(pr.at); list.push([p.y + (pr.dy || 0), () => pr.draw(p, pr)]); });
+  Object.entries(Z.exits || {}).forEach(([side, e]) => { if (e.sign) list.push([e.sign[1] * TILE, () => drawSignpost(e, side)]); });
+  Z.stalls.forEach(st => { const p = P(Z[st.at]); list.push([p.y + 14, () => drawStall(p, st.col, st.sign, st.kind === 'shop' ? shopkeeper : fruitseller, st.keeper)]); });
   for (const sp of spots) if (sp.tall && SPOT_DRAW[sp.type]) list.push([sp.y, () => SPOT_DRAW[sp.type](sp)]);
   if (ERA.drawExtras) ERA.drawExtras(list);
+  if (Z.drawExtras) Z.drawExtras(list);
   villagers.forEach(v => { if (!v.inside) list.push([v.y, () => drawPerson(v, LOOKS[v.look])]); });
   const night = darkness() > 0.3;
-  guards.forEach(g => list.push([g.y, () => { drawPerson(g, LOOKS.guard); if (night) drawLantern(g); }]));
+  const GL = LOOKS[Z.guardLook || 'guard'];
+  guards.forEach(g => list.push([g.y, () => { drawPerson(g, GL); if (night) drawLantern(g); }]));
   if (elder && !elder.away) list.push([elder.y, () => drawPerson(elder, LOOKS.elder)]);
-  list.push([cat.y, () => drawCat(cat)]);
-  if (!watcher.gone && watcher.alpha > 0.01) list.push([watcher.y, () => drawPerson(watcher, LOOKS.hood, watcher.alpha)]);
+  znpcs.forEach(n => { if (!n.away) list.push([n.y, () => { drawPerson(n, LOOKS[n.look]); if (n.drawExtra) n.drawExtra(n); }]); });
+  if (inTown()) {
+    list.push([cat.y, () => drawCat(cat)]);
+    if (!watcher.gone && watcher.alpha > 0.01) list.push([watcher.y, () => drawPerson(watcher, LOOKS.hood, watcher.alpha)]);
+  }
+  if (player.inField) list.push([player.y, drawWheatHide]);
   if (!player.hidden) list.push([player.y, () => { drawPerson(player, playerLook()); if (fishing) drawRod(); if (job.active && job.delivered.length < job.targets.length) (ERA.drawCarry || drawBread)(player); }]);
   list.sort((a, b) => a[0] - b[0]).forEach(([, fn]) => fn());
 
@@ -2648,7 +2895,7 @@ function render() {
 let lastHud = '';
 function updateHud() {
   const clk = `${darkness() > 0.5 ? '🌙' : '☀️'} ${clockStr()}`;
-  const iv = player.inv, invTxt = [iv.apple && `${ERA.collect.emoji}${iv.apple}`, iv.fish && `🐟${iv.fish}`, iv.bigfish && `🐠${iv.bigfish}`, player.snackT > 0 && ERA.snackEmoji].filter(Boolean).join(' ');
+  const iv = player.inv, invTxt = [iv.apple && `${ERA.collect.emoji}${iv.apple}`, iv.fish && `🐟${iv.fish}`, iv.bigfish && `🐠${iv.bigfish}`, iv.mush && `🍄${iv.mush}`, iv.egg && `🥚${iv.egg}`, player.snackT > 0 && ERA.snackEmoji].filter(Boolean).join(' ');
   const s = `${player.coins}|${pieces}|${clk}|${day}|${invTxt}|${iv.map}`;
   if (s !== lastHud) {
     lastHud = s; $('hCoins').textContent = `🪙 ${player.coins}`; $('hPiece').textContent = `⌚ ${pieces}/${TOTAL_PIECES}`;
@@ -2676,9 +2923,8 @@ function loop(now) {
 
 // Arranque (se llama desde index.html, cuando ya están cargados todos los capítulos)
 function boot() {
-  buildMap(); townMap = map;
-  buildGround();
-  buildArt();
+  ERA.zones = ERA.zones || {};
+  applyEraLooks();
   initWorld();
   resize();
   showIntro();

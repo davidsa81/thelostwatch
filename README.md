@@ -9,7 +9,9 @@ y descubre los secretos del pueblo para conseguir las piezas del reloj.
 ## Capítulos
 
 1. **Villarreloj, 1920** — la relojería, la panadería y el misterio de A.V.
-2. **Villarreloj, 1955** — el mismo pueblo 35 años después: la Cafetería Luna, la gramola y la vieja Rosa.
+   Por el camino del oeste se llega al **Bosque Viejo** (Bruno el leñador, el círculo de piedras, el pozo) y, cruzando el puente, a la **Granja del Molino** (Tomasa, los trigales, el espantapájaros).
+2. **Villarreloj, 1955** — un pueblo que ha crecido: la Cafetería Luna, la gramola y la vieja Rosa.
+   Al oeste, el **Autocine Estrella** (gasolinera, desguace y película de noche); al este, el **Lago Azul** (playa, barcas y una isla).
 3. *Próximamente:* **1347**, la Edad Media.
 
 ## Cómo jugar

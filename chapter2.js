@@ -388,8 +388,8 @@ function drawBench([bx, by]) {
   rr(ctx, x - 24, y - 22, 48, 5, 2); fs(ctx, '#a0663a', OUTL, 1.4);
 }
 function drawChapter2Extras(list) {
-  ERA.cars.forEach(c => list.push([(c[1] + 1) * TILE, () => drawCar(c)]));
-  list.push([ERA.bench[1] * TILE, () => drawBench(ERA.bench)]);
+  Z.cars.forEach(c => list.push([(c[1] + 1) * TILE, () => drawCar(c)]));
+  if (Z.bench) list.push([Z.bench[1] * TILE, () => drawBench(Z.bench)]);
 }
 // Tablón con el periódico
 SPOT_DRAW.board = sp => {
