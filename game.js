@@ -1707,7 +1707,10 @@ function updatePlayer(dt) {
   if (m > 1) { mx /= m; my /= m; m = 1; }
   if ((keys['c'] || keys['control']) && m > 0.5) { mx *= 0.5 / m; my *= 0.5 / m; m = 0.5; }   // de puntillas
   const input = m > 0.15;
-  player.running = (keys['shift'] || touchRun) && input && player.stamina > 0.02;
+  // Agotado: al vaciar la barra no puede volver a correr hasta recuperar un 40 % (evita el tembleque correr/andar)
+  if (player.stamina <= 0.001 && !player.snackT) { if (!player.tired) say(player, '¡Uf, uf...!', 1.4); player.tired = true; }
+  if (player.tired && player.stamina >= 0.4) player.tired = false;
+  player.running = (keys['shift'] || touchRun) && input && !player.tired;
   player.snackT = Math.max(0, (player.snackT || 0) - dt);
   player.stamina = clamp(player.stamina + (player.running && !player.snackT ? -0.33 : 0.18) * dt, 0, 1);
   if (fishing && input) { fishing = null; say(player, 'Mejor lo dejo.', 1.2); }
@@ -2065,7 +2068,7 @@ function showIntro() {
     <button id="newGame" class="${d ? 'secondary' : 'big'}">${d ? 'Nueva partida' : '▶ Jugar'}</button>
     <details class="controls"><summary>🎮 Controles</summary>
       <b>PC:</b> WASD / flechas · <b>Mayús</b> correr · <b>C</b> de puntillas · <b>E</b> / <b>Espacio</b> interactuar · <b>J</b> diario · <b>M</b> mapa · <b>Esc</b> pausa<br>
-      <b>Móvil:</b> arrastra a la izquierda para moverte (poco = de puntillas) · 🏃 correr · ✋ interactuar · 📓 diario · ⏸ pausa
+      <b>Móvil:</b> arrastra el dedo para moverte (poco = de puntillas) · 🏃 correr · ✋ interactuar · 📓 diario · ⏸ pausa
     </details>`);
   $('screen').classList.add('intro');
   startLogo();
@@ -2473,7 +2476,7 @@ function updateHud() {
     $('hInv').textContent = invTxt; $('hInv').style.display = invTxt ? '' : 'none';
     $('btnMap').style.display = iv.map ? '' : 'none';
   }
-  const sf = $('stamFill'); sf.style.width = `${player.stamina * 100}%`; sf.style.background = player.stamina < 0.25 ? '#d9822b' : '#6aa84f';
+  const sf = $('stamFill'); sf.style.width = `${player.stamina * 100}%`; sf.style.background = player.tired ? '#c0392b' : player.stamina < 0.25 ? '#d9822b' : '#6aa84f';
   const it = state === 'play' ? nearestInteractable() : null;
   const pr = $('prompt');
   if (it) { pr.style.display = 'block'; pr.textContent = `${isTouch ? '✋' : 'E'} · ${it.label}`; } else pr.style.display = 'none';

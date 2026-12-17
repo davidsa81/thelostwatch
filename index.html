@@ -75,6 +75,18 @@
   #screen.intro .card { background: linear-gradient(180deg, #fdf5e0, #efdcb4); border: 4px solid #c9a23a; border-radius: 22px; max-width: 480px; padding: 10px 22px 18px;
     box-shadow: 0 0 0 4px #5a3a22, 0 0 40px rgba(242,194,48,.45), 0 18px 40px rgba(0,0,0,.6); animation: popIn .7s cubic-bezier(.2,1.4,.4,1); }
   #logoCv { width: 100%; height: auto; max-width: 440px; aspect-ratio: 440 / 340; display: block; margin: 0 auto -4px; }
+  /* La intro siempre cabe en pantalla (móvil incluido): el logo encoge con la altura disponible */
+  .card { max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); }
+  #screen.intro { padding: 10px; }
+  #screen.intro .card { padding: 6px 16px 12px; }
+  #logoCv { width: auto; max-width: 100%; height: 40vh; height: 40dvh; max-height: 340px; }
+  @media (max-height: 700px) {
+    #screen.intro .sub { font-size: 15px; margin-bottom: 2px; }
+    #screen.intro .story { font-size: 14px; margin-bottom: 8px; line-height: 1.3; }
+    .card button.big { font-size: 20px; padding: 10px 32px; }
+    #logoCv { height: 34vh; height: 34dvh; }
+  }
+  @media (max-height: 430px) { #logoCv { height: 28vh; height: 28dvh; } #screen.intro .story { display: none; } .savedinfo { margin: 2px 0 !important; } }
   #screen.intro .sub { font-family: 'Palatino Linotype','Book Antiqua',Georgia,serif; font-size: 17px; letter-spacing: 1px; color: #8a5a2a; margin: 0 0 6px; }
   #screen.intro .story { font-family: 'Palatino Linotype','Book Antiqua',Georgia,serif; font-style: italic; color: #4a3020; margin: 0 0 12px; line-height: 1.45; }
   .card button.big { background: linear-gradient(180deg, #ffe58a, #f2b830 55%, #c98a14); color: #3a2414; font-weight: bold; font-size: 22px; padding: 12px 38px;
