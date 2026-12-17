@@ -916,7 +916,12 @@ const endTouch = e => { for (const t of e.changedTouches) if (t.identifier === s
 addEventListener('touchend', endTouch); addEventListener('touchcancel', endTouch);
 $('btnAct').addEventListener('touchstart', e => { e.preventDefault(); if (state === 'play') act(); });
 $('btnAct').addEventListener('click', () => { if (state === 'play' && !isTouch) act(); });
-$('btnRun').addEventListener('touchstart', e => { e.preventDefault(); touchRun = !touchRun; $('btnRun').classList.toggle('on', touchRun); });
+// Correr: solo mientras mantienes pulsado el botón (por defecto, anda)
+const setRun = on => { touchRun = on; $('btnRun').classList.toggle('on', on); };
+$('btnRun').addEventListener('touchstart', e => { e.preventDefault(); setRun(true); });
+$('btnRun').addEventListener('touchend', e => { e.preventDefault(); setRun(false); });
+$('btnRun').addEventListener('touchcancel', () => setRun(false));
+addEventListener('blur', () => setRun(false));
 
 /* =========================================================
    INTERACCIONES (etiquetas neutras: sin pistas)
@@ -2068,7 +2073,7 @@ function showIntro() {
     <button id="newGame" class="${d ? 'secondary' : 'big'}">${d ? 'Nueva partida' : '▶ Jugar'}</button>
     <details class="controls"><summary>🎮 Controles</summary>
       <b>PC:</b> WASD / flechas · <b>Mayús</b> correr · <b>C</b> de puntillas · <b>E</b> / <b>Espacio</b> interactuar · <b>J</b> diario · <b>M</b> mapa · <b>Esc</b> pausa<br>
-      <b>Móvil:</b> arrastra el dedo para moverte (poco = de puntillas) · 🏃 correr · ✋ interactuar · 📓 diario · ⏸ pausa
+      <b>Móvil:</b> arrastra el dedo para moverte (poco = de puntillas) · mantén 🏃 para correr · ✋ interactuar · 📓 diario · ⏸ pausa
     </details>`);
   $('screen').classList.add('intro');
   startLogo();
