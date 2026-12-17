@@ -22,10 +22,16 @@
   .shoprow button { margin: 0 !important; padding: 6px 12px !important; font-size: 15px !important; white-space: nowrap; }
   .shoprow button:disabled { opacity: .45; cursor: default; }
   .shoprow.owned { opacity: .7; }
+  .jbsongs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; text-align: left; max-width: 380px; margin: 6px auto; font-size: 14px; }
+  .jbdisp { font: bold 30px 'Courier New', monospace; letter-spacing: 6px; background: #2e2e3a; color: #ff8fc8; border-radius: 10px; padding: 6px 14px; margin: 8px auto; display: inline-block; text-shadow: 0 0 8px #ff4fa8; }
+  .jbkeys { display: grid; grid-template-columns: repeat(3, 64px); gap: 6px; justify-content: center; margin: 6px auto; }
+  .jbkeys button { margin: 0 !important; padding: 10px 0 !important; font-size: 20px !important; background: #c0392b !important; }
+  .jbkeys button.play { background: #2f8fb0 !important; }
   .shopmsg { min-height: 20px; font-size: 14px; color: #4a3420; }
   #mapCv { max-width: 100%; max-height: 60vh; border-radius: 10px; border: 3px solid #6b4f3a; }
   #fade { position: fixed; inset: 0; background: #0b0f24; opacity: 0; pointer-events: none; transition: opacity .6s; }
   #fade.on { opacity: 1; }
+  #fade.white { background: radial-gradient(circle, #fffdf2, #ffe9a8 60%, #e8b83a); transition: opacity 1.2s; }
   .card button.secondary { background: #a08468; font-size: 15px; padding: 8px 18px; }
   .card button.danger { background: #b5452f; }
   .savedinfo { font-size: 13px; color: #7a5a3a; margin: 2px 0 8px !important; }
@@ -121,5 +127,7 @@
 <div id="screen" class="overlay"></div>
 
 <script src="game.js"></script>
+<script src="chapter2.js"></script>
+<script>boot();</script>
 </body>
 </html>

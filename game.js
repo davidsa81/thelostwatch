@@ -1,8 +1,8 @@
 'use strict';
 /* =========================================================
-   THE LOST WATCH — Capítulo 1: Villarreloj, 1920
+   THE LOST WATCH — motor del juego + Capítulo 1: Villarreloj, 1920
    Estilo cartoon dibujado por código (sin imágenes externas).
-   Cada época es un objeto de datos (ERA): añadir épocas = añadir datos.
+   Cada época es un objeto de datos (ERA). El capítulo 2 vive en chapter2.js.
    ========================================================= */
 
 // ---------- CONFIGURACIÓN ----------
@@ -14,8 +14,39 @@ const CH = 1.45;                       // tamaño de los personajes
 const OUTL = 'rgba(45,28,18,.92)';     // color del contorno
 
 // ---------- DATOS DE LA ÉPOCA (coordenadas en casillas) ----------
-const ERA = {
-  name: 'Villarreloj, 1920',
+const ERA1920 = {
+  name: 'Villarreloj, 1920', chapter: 1, pieceBase: 0,
+  title: 'Capítulo 1 · Villarreloj, 1920',
+  story: 'Encontraste un viejo reloj de bolsillo en el desván.<br>Le diste cuerda... y todo cambió.',
+  style: { road: 'dirt', plaza: 'cobble', lamp: 'gas', antenna: false, basket: 'basket', collect: 'apple' },
+  music: { bpm: 92, swing: false },
+  spots: [{ type: 'note', at: [4.5, 14.6], fn: readNote }, { type: 'stone', at: [44.2, 25.5], fn: readStone }],
+  stalls: [{ at: 'shopStall', col: '#4f8a5f', sign: 'ULTRAMARINOS', keeper: 'shopkeeper', kind: 'shop' },
+           { at: 'buyStall', col: '#c0504d', sign: 'FRUTA Y PESCADO', keeper: 'fruitseller', kind: 'buy' }],
+  mapIcons: ['🏪', '🍎'],
+  collect: { emoji: '🍎', full: 'No me caben más manzanas en los bolsillos.', fullBag: 'La cesta está llena.' },
+  snackEmoji: '🥪',
+  shopInfo: { title: '🏪 Ultramarinos', greet: '«Pase, pase. ¿Qué se le ofrece?»', place: 'el ultramarinos de la plaza',
+    rude: '¡Fuera de aquí, bicho raro! Aquí solo atiendo a gente decente.',
+    msgs: { snack: '🥪 ¡Ñam! Te sientes con energía para correr un buen rato.', rod: '🎣 «Buena caña. En el río pican más al amanecer... o eso dicen.»', basket: '🧺 «Para que no se le caigan las manzanas.»',
+      suit: '🎩 «¡Hecho un señor! Nadie le mirará dos veces.»' } },
+  sellerInfo: { rude: '¡Ay, qué susto! Vete, que espantas a la clientela.',
+    idle: ['Compro fruta y pescado fresco. ¡Lo que me traigas!', 'Si traes manzanas o pescado, te los pago bien.', 'El bosque está lleno de manzanos, ¿lo sabías?'],
+    diary: 'La señora del puesto de la plaza me compra manzanas y pescado. Es un buen trato.' },
+  job: { label: 'Entregar pan', thanks: ['¡Pan recién hecho! Gracias.', '¡Qué bien huele! Toma.', 'Justo a tiempo, gracias.'], last: 'Último pan entregado. A cobrar.',
+    until: 12, expire: '🕛 Mediodía... el pan ya no está recién hecho. Hoy no hay paga extra.' },
+  texts: {
+    start: 'Le di cuerda al viejo reloj del desván y todo se volvió blanco. He despertado en un bosque. El reloj se ha parado.',
+    night: 'Ha anochecido. Las calles se vacían, el relojero cierra... y los guardias encienden sus faroles.',
+    bottle: ['🍾 Una botella con un papel dentro: <i>«Si lees esto, el reloj ya te ha elegido. No confíes en quien vive de contar las horas.» — A.V.</i>',
+      'He pescado una botella con un mensaje de A.V.: «No confíes en quien vive de contar las horas». ¿El relojero? Pero la nota del bosque decía que él guarda la pieza...'],
+    hollow: ['🌳 Dentro del tronco hueco: 4 monedas y una página arrancada:<br><i>«El reloj no viaja al pasado: viaja hacia lo que se perdió.» — A.V.</i>',
+      'El gato negro me llevó a un árbol hueco. Dentro, una página de A.V.: «El reloj no viaja al pasado: viaja hacia lo que se perdió.»'],
+    watcher: ['✉️ Una nota escrita a toda prisa:<br><i>«No eres el único que busca las piezas.»</i>',
+      'La figura encapuchada dejó una nota: «No eres el único que busca las piezas.» Alguien más está detrás del reloj.'],
+    stolen: 'He robado la pieza de la vitrina del relojero y he escapado. El reloj ha vuelto a hacer tic-tac. No me siento muy orgulloso.',
+    caughtPiece: 'Me pillaron con la pieza robada. Me la han quitado... y la llavecita también.',
+  },
   price: 15,
   start: [3.5, 16.5],
   jail: [33.5, 28.7],
@@ -59,8 +90,7 @@ const ERA = {
   ],
   sell: { apple: 1, fish: 1, bigfish: 3 },
   clothesline: [17, 11.2],
-  note: [4.5, 14.6],
-  stone: [44.2, 25.5],
+  clothes: [['#f3ecd8', 's'], ['#7a5a40', 'v'], ['#5a4632', 'c'], ['#a9c3dc', 't']],
   clockmaker: [34.5, 10.7],
   plaza: { x: 22, y: 12, w: 14, h: 10 },
   guards: [
@@ -83,6 +113,9 @@ const ERA = {
   watcherSpots: [[12.5, 21.5], [44.2, 12.5], [31.5, 31.8]],
   secretsTotal: 7,
 };
+// Época activa (el capítulo 2 se añade desde chapter2.js)
+let ERA = ERA1920, chapter = 0;
+const ERAS = [ERA1920];
 
 // ---------- UTILIDADES ----------
 const $ = id => document.getElementById(id);
@@ -141,7 +174,7 @@ function buildMap() {
   const r = rng(1920);
   for (let y = 0; y < ROWS; y++) map.push(new Array(COLS).fill(GRASS));
   const fill = (x, y, w, h, t) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (map[j] && i >= 0 && i < COLS) map[j][i] = t; };
-  for (let y = 1; y < ROWS - 1; y++) for (let x = 1; x <= 11; x++) if (r() < 0.3) map[y][x] = TREE;
+  for (let y = 1; y < ROWS - 1; y++) for (let x = 1; x <= 11; x++) if (r() < (ERA.forest || 0.3)) map[y][x] = TREE;
   fill(1, 16, 46, 2, ROAD);
   fill(28, 1, 2, 32, ROAD);
   const pz = ERA.plaza; fill(pz.x, pz.y, pz.w, pz.h, PLAZA);
@@ -155,11 +188,13 @@ function buildMap() {
     for (let y = 1; y < ROWS - 1; y++) for (let x = 1; x < COLS - 1; x++)
       if (map[y][x] === TREE && Math.hypot(x + 0.5 - cx, y + 0.5 - cy) < rad && !ERA.decoTrees.some(([a, b]) => a === x && b === y)) map[y][x] = GRASS;
   };
-  clear(ERA.start, 2.6); clear(ERA.note, 1.6);
+  clear(ERA.start, 2.6); ERA.spots.forEach(sp => clear(sp.at, 1.6));
   [...ERA.coins, ...ERA.hay, ...ERA.bushes].forEach(p => clear(p, 1.5));
   ERA.apples.forEach(p => clear(p, 1.1));
   ERA.trail.forEach(([ax, ay, bx, by]) => { for (let y = ay; y <= by; y++) for (let x = ax; x <= bx; x++) map[y][x] = GRASS; });
   map[ERA.hollow[1]][ERA.hollow[0]] = TREE;
+  (ERA.cars || []).forEach(([x, y]) => { map[y][x] = FURN; map[y][x + 1] = FURN; });   // coches aparcados
+  (ERA.blocks || []).forEach(([x, y]) => { map[y][x] = FURN; });
 }
 function isSolid(tx, ty) {
   if (tx < 0 || ty < 0 || tx >= COLS || ty >= ROWS) return true;
@@ -221,7 +256,8 @@ function buildGround() {
   const g = ground.getContext('2d'); g.scale(GS, GS); g.lineCap = 'round'; g.lineJoin = 'round';
   const r = rng(42);
   const at = (x, y) => map[clamp(Math.floor(y / TILE), 0, ROWS - 1)][clamp(Math.floor(x / TILE), 0, COLS - 1)];
-  g.fillStyle = '#8cc46a'; g.fillRect(0, 0, WW, WH);
+  const ST = ERA.style;
+  g.fillStyle = ST.grass || '#8cc46a'; g.fillRect(0, 0, WW, WH);
   for (let i = 0; i < 340; i++) { g.globalAlpha = 0.13; ell(g, r() * WW, r() * WH, 20 + r() * 55, 12 + r() * 30, r() * 3); g.fillStyle = r() < 0.5 ? '#6ea650' : '#a9d981'; g.fill(); }
   g.globalAlpha = 0.2; g.fillStyle = '#4e7f3a';
   for (let i = 0; i < 140; i++) { ell(g, 20 + r() * 460, 20 + r() * (WH - 40), 30 + r() * 40, 20 + r() * 30, r() * 3); g.fill(); }
@@ -246,17 +282,41 @@ function buildGround() {
   }
   // caminos: borde y relleno
   const roads = []; for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (map[y][x] === ROAD) roads.push([x * TILE, y * TILE]);
-  g.fillStyle = '#b8986a'; roads.forEach(([x, y]) => { rr(g, x - 4, y - 4, TILE + 8, TILE + 8, 12); g.fill(); });
-  g.fillStyle = '#dcc392'; roads.forEach(([x, y]) => g.fillRect(x, y, TILE, TILE));
-  roads.forEach(([x, y]) => { for (let k = 0; k < 3; k++) { ell(g, x + r() * TILE, y + r() * TILE, 2 + r() * 2.5, 1.5 + r() * 1.5); g.fillStyle = r() < 0.5 ? '#c4a777' : '#e8d4a8'; g.fill(); } });
+  if (ST.road === 'asphalt') {
+    // acera de baldosas y asfalto con línea discontinua
+    g.fillStyle = '#c9c4b8'; roads.forEach(([x, y]) => { g.fillRect(x - 7, y - 7, TILE + 14, TILE + 14); });
+    g.strokeStyle = 'rgba(120,110,95,.35)'; g.lineWidth = 1;
+    roads.forEach(([x, y]) => { g.strokeRect(x - 7, y - 7, (TILE + 14) / 2, (TILE + 14) / 2); g.strokeRect(x + TILE / 2, y + TILE / 2, (TILE + 14) / 2, (TILE + 14) / 2); });
+    g.fillStyle = '#5d6168'; roads.forEach(([x, y]) => g.fillRect(x, y, TILE, TILE));
+    roads.forEach(([x, y]) => { for (let k = 0; k < 4; k++) { ell(g, x + r() * TILE, y + r() * TILE, 1 + r() * 1.5, 1 + r()); g.fillStyle = r() < 0.5 ? '#52565c' : '#6c7077'; g.fill(); } });
+    g.fillStyle = '#f2d04a';
+    for (let x = 1; x < COLS - 3; x++) if (map[16][x] === ROAD && map[17][x] === ROAD && x % 2) g.fillRect(x * TILE + 6, 17 * TILE - 2, 26, 4);
+    for (let y = 1; y < ROWS - 1; y++) if (map[y][28] === ROAD && map[y][29] === ROAD && y % 2) g.fillRect(29 * TILE - 2, y * TILE + 6, 4, 26);
+  } else {
+    g.fillStyle = '#b8986a'; roads.forEach(([x, y]) => { rr(g, x - 4, y - 4, TILE + 8, TILE + 8, 12); g.fill(); });
+    g.fillStyle = '#dcc392'; roads.forEach(([x, y]) => g.fillRect(x, y, TILE, TILE));
+    roads.forEach(([x, y]) => { for (let k = 0; k < 3; k++) { ell(g, x + r() * TILE, y + r() * TILE, 2 + r() * 2.5, 1.5 + r() * 1.5); g.fillStyle = r() < 0.5 ? '#c4a777' : '#e8d4a8'; g.fill(); } });
+  }
   // plaza empedrada
   const pz = ERA.plaza, px0 = pz.x * TILE, py0 = pz.y * TILE, pw = pz.w * TILE, ph = pz.h * TILE;
-  rr(g, px0 - 6, py0 - 6, pw + 12, ph + 12, 16); g.fillStyle = '#a3977f'; g.fill();
+  rr(g, px0 - 6, py0 - 6, pw + 12, ph + 12, 16); g.fillStyle = ST.plaza === 'tiles' ? '#9a8f86' : '#a3977f'; g.fill();
   g.save(); rr(g, px0, py0, pw, ph, 12); g.clip();
-  g.fillStyle = '#b8aa90'; g.fillRect(px0, py0, pw, ph);
-  const tones = ['#d3c6ac', '#dcd0b8', '#c9bb9f', '#d8cab0'];
-  for (let y = py0, row = 0; y < py0 + ph; y += 16, row++) for (let x = px0 - (row % 2) * 13; x < px0 + pw; x += 26) {
-    rr(g, x + 1.5, y + 1.5, 23, 13, 5); g.fillStyle = tones[Math.floor(r() * 4)]; g.fill();
+  if (ST.plaza === 'tiles') {
+    // baldosas de colores y parterres
+    for (let y = py0, row = 0; y < py0 + ph; y += 20, row++) for (let x = px0, col = 0; x < px0 + pw; x += 20, col++) {
+      g.fillStyle = (row + col) % 2 ? '#e9dcc8' : '#d8a99a'; g.fillRect(x, y, 20, 20);
+    }
+    g.fillStyle = 'rgba(255,255,255,.18)'; for (let y = py0; y < py0 + ph; y += 20) g.fillRect(px0, y, pw, 1.5);
+    [[px0 + 70, py0 + 60], [px0 + pw - 70, py0 + 60], [px0 + 70, py0 + ph - 60], [px0 + pw - 70, py0 + ph - 60]].forEach(([x, y]) => {
+      ell(g, x, y, 34, 22); fs(g, '#6fae52', '#4d7f3a', 3);
+      for (let k = 0; k < 9; k++) { circ(g, x + (r() - .5) * 46, y + (r() - .5) * 26, 3); g.fillStyle = ['#ff6b8a', '#ffd34d', '#fff'][k % 3]; g.fill(); }
+    });
+  } else {
+    g.fillStyle = '#b8aa90'; g.fillRect(px0, py0, pw, ph);
+    const tones = ['#d3c6ac', '#dcd0b8', '#c9bb9f', '#d8cab0'];
+    for (let y = py0, row = 0; y < py0 + ph; y += 16, row++) for (let x = px0 - (row % 2) * 13; x < px0 + pw; x += 26) {
+      rr(g, x + 1.5, y + 1.5, 23, 13, 5); g.fillStyle = tones[Math.floor(r() * 4)]; g.fill();
+    }
   }
   g.restore();
   // fuente decorativa en el centro de la plaza
@@ -361,6 +421,12 @@ function houseSprite(h) {
     g.strokeStyle = shade(R, 0.35); g.lineWidth = 2; g.beginPath(); g.moveTo(0, ridge - 2.5); g.lineTo(w, ridge - 2.5); g.stroke();
     rr(g, -9, rTop, w + 18, rh, 13); g.strokeStyle = OUTL; g.lineWidth = 2.4; g.stroke();
     g.fillStyle = 'rgba(0,0,0,.15)'; g.fillRect(5, rBot, w - 10, 6);
+    // antena de televisión (años 50)
+    if (ERA.style.antenna && !ab && h.antenna !== false) {
+      const ax = w * 0.32;
+      g.strokeStyle = '#4a4a52'; g.lineWidth = 2; g.beginPath(); g.moveTo(ax, rTop + 6); g.lineTo(ax, rTop - 30); g.stroke();
+      g.lineWidth = 1.6; [-30, -23, -16].forEach((yy, i) => { g.beginPath(); g.moveTo(ax - 14 + i * 3, rTop + yy); g.lineTo(ax + 14 - i * 3, rTop + yy); g.stroke(); });
+    }
     // chimenea
     if (!h.sign && !ab) {
       const cx = w * 0.7;
@@ -369,7 +435,18 @@ function houseSprite(h) {
       rr(g, cx - 3, rTop - 19, 24, 7, 2); fs(g, '#7d4636');
     }
     // letrero
-    if (h.sign) {
+    if (h.sign && h.neon) {
+      // letrero luminoso (el brillo se añade en drawHouseDyn)
+      g.font = 'bold 15px "Trebuchet MS", sans-serif'; g.textAlign = 'center';
+      const tw = g.measureText(h.sign).width, sy = rBot - 34;
+      rr(g, w / 2 - tw / 2 - 12, sy, tw + 24, 28, 12); fs(g, '#2a2440', OUTL, 2.4);
+      g.lineWidth = 4; g.strokeStyle = h.neon; g.strokeText(h.sign, w / 2, sy + 20);
+      g.fillStyle = '#fff4fb'; g.fillText(h.sign, w / 2, sy + 20);
+      if (h.awning) for (let i = 0; i * 18 < w - 8; i++) {
+        g.beginPath(); const ax = 4 + i * 18; g.moveTo(ax, wallTop - 4); g.lineTo(ax + 18, wallTop - 4); g.lineTo(ax + 18, wallTop + 10); g.quadraticCurveTo(ax + 9, wallTop + 16, ax, wallTop + 10); g.closePath();
+        fs(g, i % 2 ? '#fbf3e2' : h.awning, OUTL, 1.4);
+      }
+    } else if (h.sign) {
       g.font = 'bold 13px "Trebuchet MS", sans-serif'; g.textAlign = 'center';
       const tw = g.measureText(h.sign).width, sy = rBot - 30;
       rr(g, w / 2 - tw / 2 - 11, sy, tw + 22, 24, 7); fs(g, '#7a4f2a');
@@ -388,6 +465,7 @@ function buildArt() {
   SPR.bush = bushSprite();
   SPR.hay = haySprite();
   SPR.houses = ERA.houses.map(houseSprite);
+  chimneys.length = 0;
   ERA.houses.forEach(h => { if (!h.sign && !h.abandoned) { const G = houseGeom(h); chimneys.push({ x: h.x * TILE + G.w * 0.7 + 9, y: h.y * TILE + G.rTop - 20 }); } });
 }
 
@@ -405,9 +483,15 @@ const LOOKS = {
   fruitseller: { skin: '#d9a77c', hair: '#2a1d14', top: '#c0504d', acc: '#efe6d0', pants: '#3a2f2a', shoes: '#3a2a1a', apron: true, dress: true, bun: true },
   baker: { skin: '#f0c39a', hair: '#8a4a2a', top: '#f3ecd8', acc: '#e3a853', pants: '#6a5a4a', shoes: '#3a2a1a', hat: 'chef', hatCol: '#ffffff', apron: true, dress: true },
 };
-ERA.villagers.forEach((v, i) => {
-  LOOKS['v' + i] = { skin: i % 2 ? '#d9a77c' : '#f2c7a0', hair: v.h, top: v.c, acc: shade(v.c, 0.5), pants: v.p, shoes: '#3a2a1a', hat: v.k ? 'cap' : null, hatCol: v.k, dress: v.dress, bun: v.bun };
-});
+const LOOKS_BASE = { ...LOOKS };
+function applyEraLooks() {
+  for (const k in LOOKS) if (/^v\d+$/.test(k)) delete LOOKS[k];
+  Object.assign(LOOKS, LOOKS_BASE, ERA.looks || {});
+  ERA.villagers.forEach((v, i) => {
+    LOOKS['v' + i] = { skin: v.skin || (i % 2 ? '#d9a77c' : '#f2c7a0'), hair: v.h, top: v.c, acc: v.acc || shade(v.c, 0.5), pants: v.p, shoes: v.shoes || '#3a2a1a', hat: v.k ? 'cap' : null, hatCol: v.k, dress: v.dress, bun: v.bun, quiff: v.quiff, pony: v.pony, glasses: v.glasses };
+  });
+}
+applyEraLooks();
 
 function drawPerson(e, L, alpha = 1) {
   const moving = e.step !== e._ls; e._ls = e.step;
@@ -481,6 +565,8 @@ function drawPerson(e, L, alpha = 1) {
   }
   circ(ctx, 0, hy - 1, 13.8); fs(ctx, L.bald ? L.skin : L.hair);
   if (L.bun) { circ(ctx, 0, hy - 15, 5.5); fs(ctx, L.hair); }
+  if (L.pony) { ell(ctx, -fx * 9, hy + 6, 4.5, 9, -fx * 0.3); fs(ctx, L.hair); }
+  if (L.quiff) { ell(ctx, fx * 4, hy - 13, 10, 5.5, -0.2); fs(ctx, L.hair); }
   if (!back) {
     circ(ctx, fx * 2, hy + 1.6, 12); ctx.fillStyle = L.skin; ctx.fill();
     if (L.bald) { ell(ctx, -11, hy + 1, 3.5, 6); fs(ctx, L.hair, null); ell(ctx, 11, hy + 1, 3.5, 6); fs(ctx, L.hair, null); }
@@ -504,6 +590,14 @@ function drawPerson(e, L, alpha = 1) {
     ell(ctx, 0, hy - 3, 14.5, 4); fs(ctx, shade(L.hatCol, -0.25));
     circ(ctx, 0, hy - 25, 2.4); fs(ctx, '#d8b23a');
     if (!back) { circ(ctx, fx * 3, hy - 12, 3.2); fs(ctx, '#f2c230', OUTL, 1.2); }
+  }
+  if (L.hat === 'cop') {
+    ell(ctx, 0, hy - 10, 13.5, 7); fs(ctx, L.hatCol);
+    rr(ctx, -12, hy - 9, 24, 5, 2); fs(ctx, shade(L.hatCol, -0.3));
+    if (!back) { ell(ctx, fx * 5, hy - 4 + Math.max(0, fy) * 2, 10, 3.2); fs(ctx, '#1a1a1a'); circ(ctx, fx * 3, hy - 11, 2.6); fs(ctx, '#e8c45a', OUTL, 1); }
+  }
+  if (L.hat === 'paper') {   // gorrito de camarera
+    rr(ctx, -9, hy - 15, 18, 6, 2); fs(ctx, L.hatCol);
   }
   if (L.hat === 'chef') {
     rr(ctx, -10, hy - 13, 20, 7, 2); fs(ctx, L.hatCol);
@@ -598,7 +692,7 @@ function drawParts() {
    ESTADO DEL JUEGO
    ========================================================= */
 let state = 'intro';
-let player, guards, villagers, baskets, coins, bushes, clockmaker, line, note, stone;
+let player, guards, villagers, baskets, coins, bushes, clockmaker, line, spots = [], lola, elder;
 let pieces = 0, bought = false, time = 0, camShake = 0;
 const bubbles = [];
 let diary = [];
@@ -612,7 +706,7 @@ let shopkeeper, fruitseller, apples, fishing;
 
 // ---------- INTERIORES ----------
 // Cada sala es una cuadrícula: # pared · P puerta lateral (pared) · D puerta · . suelo · cualquier otra letra = mueble
-const ROOMS = {
+const ROOMS1920 = {
   bakery: {
     house: 4, ox: 2, oy: 2, hoursKey: 'baker', npcKey: 'baker', look: 'baker',
     grid: [
@@ -658,9 +752,11 @@ const ROOMS = {
     diaryIn: ['clock_in', 'He entrado en la relojería. Cientos de tic-tacs a la vez. El relojero trabaja de espaldas en su banco... a ratos.'],
   },
 };
+ERA1920.rooms = ROOMS1920;
+let ROOMS = ROOMS1920;
 let scene = 'town', room = null, roomReturn = null, roomGuard = null, npcAI = null;
 const R = (x, y) => ({ x: (room.ox + x) * TILE, y: (room.oy + y) * TILE });
-const roomNpc = () => room.npcKey === 'baker' ? baker : clockmaker;
+const roomNpc = () => ({ baker, clockmaker, lola })[room.npcKey];
 const inHours = ([a, b]) => hour >= a && hour < b;
 const isNight = () => hour >= 21 || hour < 6;
 function darkness() {                 // 0 = pleno día, 1 = noche cerrada
@@ -704,20 +800,21 @@ function initWorld() {
   baskets = ERA.baskets.map(p => ({ ...P(p), full: true, t: 0, wob: 0 }));
   coins = ERA.coins.map(p => ({ ...P(p), taken: false }));
   bushes = [...ERA.bushes.map(p => ({ ...P(p), type: 'bush', wob: 0 })), ...ERA.hay.map((p, i) => ({ ...P(p), type: 'hay', key: i === ERA.keyHay, wob: 0 }))];
-  clockmaker = { ...P(ERA.clockmaker), r: 11, dir: Math.PI / 2, step: 0, seed: 4 };
+  clockmaker = { ...P(ERA.clockmaker || [0, 0]), r: 11, dir: Math.PI / 2, step: 0, seed: 4 };
+  lola = { x: 0, y: 0, r: 11, dir: Math.PI / 2, step: 0, seed: 8 };
+  elder = ERA.elder ? { ...P(ERA.elder), r: 11, dir: Math.PI / 2, step: 0, seed: 9 } : null;
   line = P(ERA.clothesline);
-  note = P(ERA.note);
-  stone = P(ERA.stone);
+  spots = ERA.spots.map(sp => ({ ...sp, ...P(sp.at) }));
   bubbles.length = 0; parts.length = 0;
   diary = [];
-  pieces = 0; bought = false;
+  pieces = ERA.pieceBase || 0; bought = false;
   secrets = new Set(); hasKey = false; houseOpen = false; hollowDone = false;
   door = P(ERA.abandonedDoor);
   const cp = ERA.catPath.map(P);
   cat = { x: cp[0].x, y: cp[0].y, r: 8, dir: Math.PI, wps: cp, wi: 0, moving: false, seen: false, step: 0, path: null, repath: 0 };
   watcher = { i: 0, ...P(ERA.watcherSpots[0]), dir: 0, alpha: 0, gone: false, cool: 0, note: null, step: 0, seed: 7 };
   hour = 9; day = 1;
-  baker = { ...P(ERA.baker), r: 11, dir: Math.PI / 2, step: 0, seed: 2 };
+  baker = { ...P(ERA.baker || [0, 0]), r: 11, dir: Math.PI / 2, step: 0, seed: 2 };
   job = { active: false, targets: [], delivered: [], doneDay: 0 };
   flags = {};
   door.ent = { x: door.x, y: door.y };
@@ -726,6 +823,17 @@ function initWorld() {
   fruitseller = { x: s2.x, y: s2.y - 8, r: 11, dir: Math.PI / 2, step: 0, seed: 6 };
   apples = ERA.apples.map(p => ({ ...P(p), takenDay: 0 }));
   fishing = null;
+  if (ERA.init) ERA.init();
+}
+// Cambia de época: nuevo mapa, nuevo arte, nuevos personajes
+function setEra(i) {
+  if (scene !== 'town') exitScene();
+  chapter = i; ERA = ERAS[i];
+  map = []; buildMap(); townMap = map;
+  buildGround(); buildArt(); applyEraLooks();
+  ROOMS = ERA.rooms || {};
+  for (const id in ROOMS) delete ROOMS[id].map;
+  setMusic();
 }
 // Coloca a los vecinos según la hora (al cargar o despertar)
 function placeByTime() {
@@ -835,22 +943,30 @@ function sfx(type) {
 function footstep(onRoad) { if (actx) noise(actx.currentTime, 0.07, { vol: onRoad ? 0.05 : 0.03, freq: onRoad ? 1500 : 650, q: 1.3 }); }
 
 // Música: progresión acogedora (Do - Lam - Fa - Sol) que se vuelve tensa en las persecuciones
-const BPM = 92, EIGHTH = 60 / BPM / 2;
+let EIGHTH = 60 / 92 / 2;
+function setMusic() { EIGHTH = 60 / ERA.music.bpm / 2; if (actx) melodies = [genMelody(11 + chapter * 100), genMelody(23 + chapter * 100), genMelody(11 + chapter * 100), genMelody(37 + chapter * 100)]; }
 const CHORDS = [[48, [60, 64, 67]], [45, [57, 60, 64]], [41, [57, 60, 65]], [43, [59, 62, 67]]];
 const SCALE = [60, 62, 64, 67, 69, 72, 74, 76];
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
 let mStep = 0, mNext = 0, melodies = [];
 function genMelody(seed) { const r = rng(seed); return Array.from({ length: 16 }, (_, i) => r() < (i % 2 ? 0.3 : 0.62) ? SCALE[Math.floor(r() * SCALE.length)] : null); }
 function startMusic() {
-  melodies = [genMelody(11), genMelody(23), genMelody(11), genMelody(37)];
+  setMusic();
   mNext = actx.currentTime + 0.2; mStep = 0;
-  setInterval(() => { while (mNext < actx.currentTime + 0.15) { playStep(mStep, mNext); mNext += EIGHTH * (tension > 0.5 ? 0.75 : 1); mStep++; } }, 25);
+  setInterval(() => {
+    while (mNext < actx.currentTime + 0.15) {
+      playStep(mStep, mNext);
+      const sw = ERA.music.swing && tension <= 0.5 ? (mStep % 2 ? 0.67 : 1.33) : 1;   // ritmo "swing" de los 50
+      mNext += EIGHTH * (tension > 0.5 ? 0.75 : 1) * sw; mStep++;
+    }
+  }, 25);
 }
 function playStep(s, t) {
   const [root, chord] = CHORDS[Math.floor(s / 16) % 4], out = musicGain, tense = tension > 0.5;
   if (s % 16 === 0) chord.forEach(n => { tone(mtof(n), t, EIGHTH * 17, { type: 'sine', vol: tense ? 0.012 : 0.022, attack: 0.7, out }); tone(mtof(n - 12) * 1.003, t, EIGHTH * 17, { type: 'triangle', vol: 0.008, attack: 0.9, out }); });
   if (!tense) {
-    if (s % 4 === 0) tone(mtof(root), t, EIGHTH * 3, { type: 'sine', vol: 0.07, attack: 0.01, out });
+    if (ERA.music.swing) { if (s % 2 === 0) tone(mtof(root - 12 + [0, 4, 7, 9, 12, 9, 7, 4][(s / 2) % 8]), t, EIGHTH * 1.6, { type: 'triangle', vol: 0.07, attack: 0.01, out }); if (s % 4 === 2) noise(t, 0.08, { vol: 0.03, freq: 1800, q: 0.8, out }); }
+    else if (s % 4 === 0) tone(mtof(root), t, EIGHTH * 3, { type: 'sine', vol: 0.07, attack: 0.01, out });
     const n = melodies[Math.floor(s / 64) % 4][s % 16];
     if (n) { tone(mtof(n), t, EIGHTH * 1.8, { vol: 0.03, out }); tone(mtof(n), t + EIGHTH * 3, EIGHTH * 1.5, { vol: 0.009, out }); }
     if (s % 2 === 1) noise(t, 0.04, { vol: 0.01, freq: 8000, type: 'highpass', out });
@@ -928,7 +1044,7 @@ addEventListener('blur', () => setRun(false));
    ========================================================= */
 function interactables() {
   if (scene !== 'town') return roomInteractables();
-  const list = [{ ...note, label: 'Examinar', fn: readNote }, { ...stone, label: 'Examinar', fn: readStone }];
+  const list = spots.filter(sp => !sp.when || sp.when()).map(sp => ({ x: sp.x, y: sp.y, label: sp.label || 'Examinar', fn: sp.fn }));
   if (!player.disguised) list.push({ ...line, label: 'Coger ropa', fn: takeClothes });
   if (inHours(ERA.hours.market)) baskets.forEach(b => { if (b.full) list.push({ x: b.x, y: b.y, label: 'Coger', fn: () => steal(b) }); });
   for (const id in ROOMS) list.push({ ...doorPos(ROOMS[id].house), label: inHours(ERA.hours[ROOMS[id].hoursKey]) ? 'Entrar' : 'Examinar', fn: () => enterRoom(id) });
@@ -938,10 +1054,11 @@ function interactables() {
   }
   if (player.inv.rod && !fishing && player.x > 43.4 * TILE && Math.abs(player.y - 17 * TILE) > 1.4 * TILE)
     list.push({ x: player.x + 20, y: player.y, label: 'Pescar', fn: startFishing });
-  if (job.active) job.targets.forEach(t => { if (!job.delivered.includes(t)) list.push({ ...doorPos(ERA.deliveries[t].house), label: 'Entregar pan', fn: () => deliver(t) }); });
+  if (job.active) job.targets.forEach(t => { if (!job.delivered.includes(t)) list.push({ ...doorPos(ERA.deliveries[t].house), label: ERA.job.label, fn: () => deliver(t) }); });
   villagers.forEach(v => { if (!v.inside) list.push({ x: v.x, y: v.y, label: 'Hablar', fn: () => talkVillager(v) }); });
   bushes.forEach(b => { if (b.type === 'hay') list.push({ x: b.x, y: b.y, label: 'Examinar', fn: () => searchHay(b) }); });
-  list.push({ ...door, label: 'Examinar', fn: tryDoor });
+  list.push({ ...door, label: 'Examinar', fn: ERA.doorFn || tryDoor });
+  if (elder && !elder.away) list.push({ x: elder.x, y: elder.y, label: 'Hablar', fn: ERA.talkElder });
   const [hx, hy] = ERA.hollow;
   list.push({ x: (hx + 0.5) * TILE, y: (hy + 1.1) * TILE, label: 'Examinar', fn: searchHollow });
   if (watcher.note) list.push({ ...watcher.note, label: 'Examinar', fn: readWatcherNote });
@@ -1044,13 +1161,13 @@ function deliver(t) {
   job.delivered.push(t); player.coins += 2; player.reach = 0.4; sfx('coin');
   const d = doorPos(ERA.deliveries[t].house);
   flyCoins(d.x, d.y - 20, 2);
-  say({ x: d.x, y: d.y + 10 }, pick(['¡Pan recién hecho! Gracias.', '¡Qué bien huele! Toma.', 'Justo a tiempo, gracias.']), 2.2);
-  if (job.delivered.length === job.targets.length) setTimeout(() => say(player, 'Último pan entregado. A cobrar.', 2), 900);
+  say({ x: d.x, y: d.y + 10 }, pick(ERA.job.thanks), 2.2);
+  if (job.delivered.length === job.targets.length) setTimeout(() => say(player, ERA.job.last, 2), 900);
 }
 // ----- Ultramarinos (tienda) -----
 function openShop() {
   shopkeeper.hop = 0.35;
-  if (!player.disguised) { sfx('no'); say(shopkeeper, '¡Fuera de aquí, bicho raro! Aquí solo atiendo a gente decente.', 3.5); return; }
+  if (!player.disguised) { sfx('no'); say(shopkeeper, ERA.shopInfo.rude, 3.5); return; }
   state = 'shop'; setDuck(0.5); sfx('door');
   renderShop();
 }
@@ -1063,8 +1180,8 @@ function renderShop(msg = '') {
       <div><b>${it.name}</b><small>${it.desc}</small></div>
       <button data-buy="${it.id}" ${can ? '' : 'disabled'}>${owned ? '✔ Tuyo' : `🪙 ${it.price}`}</button></div>`;
   }).join('');
-  showScreen(`<h2>🏪 Ultramarinos</h2>
-    <p class="savedinfo">«Pase, pase. ¿Qué se le ofrece?» · Tienes 🪙 ${player.coins}</p>
+  showScreen(`<h2>${ERA.shopInfo.title}</h2>
+    <p class="savedinfo">${ERA.shopInfo.greet} · Tienes 🪙 ${player.coins}</p>
     <div class="shoplist">${rows}</div>
     <p class="shopmsg">${msg}</p>
     <button id="shopClose">Salir</button>`);
@@ -1076,13 +1193,12 @@ function buy(id) {
   if (player.coins < it.price) return;
   player.coins -= it.price; sfx('coin');
   let msg = '';
-  if (id === 'snack') { player.snackT = 90; player.stamina = 1; msg = '🥪 ¡Ñam! Te sientes con energía para correr un buen rato.'; }
+  if (id === 'snack') { player.snackT = 90; player.stamina = 1; msg = ERA.shopInfo.msgs.snack; }
   else {
     player.inv[id] = true;
-    msg = { rod: '🎣 «Buena caña. En el río pican más al amanecer... o eso dicen.»', basket: '🧺 «Para que no se le caigan las manzanas.»',
-      map: `🗺️ Ya puedes consultar el mapa (${isTouch ? 'botón 🗺️' : 'tecla M'}).`, suit: '🎩 «¡Hecho un señor! Nadie le mirará dos veces.»' }[id];
+    msg = id === 'map' ? `🗺️ Ya puedes consultar el mapa (${isTouch ? 'botón 🗺️' : 'tecla M'}).` : ERA.shopInfo.msgs[id];
     if (id === 'suit') { player.spin = 0.55; puff(player.x, player.y - 30, 14, '#fff8e8'); }
-    addDiary('buy_' + id, `He comprado ${it.name.slice(it.name.indexOf(' ') + 1).toLowerCase()} en el ultramarinos de la plaza.`);
+    addDiary('buy_' + id, `He comprado ${it.name.slice(it.name.indexOf(' ') + 1).toLowerCase()} en ${ERA.shopInfo.place}.`);
     saveGame();
   }
   renderShop(msg);
@@ -1093,15 +1209,15 @@ function closeShop() { if (state !== 'shop') return; hideScreen(); state = 'play
 function talkFruitseller() {
   const f = fruitseller, inv = player.inv;
   f.hop = 0.35; f.dir = angleTo(f, player);
-  if (!player.disguised) { sfx('no'); say(f, '¡Ay, qué susto! Vete, que espantas a la clientela.', 3); return; }
+  if (!player.disguised) { sfx('no'); say(f, ERA.sellerInfo.rude, 3); return; }
   const S = ERA.sell, total = inv.apple * S.apple + inv.fish * S.fish + inv.bigfish * S.bigfish;
-  if (!total) { say(f, pick(['Compro fruta y pescado fresco. ¡Lo que me traigas!', 'Si traes manzanas o pescado, te los pago bien.', 'El bosque está lleno de manzanos, ¿lo sabías?']), 3.5); return; }
+  if (!total) { say(f, pick(ERA.sellerInfo.idle), 3.5); return; }
   const parts = [];
-  if (inv.apple) parts.push(`${inv.apple} 🍎`); if (inv.fish) parts.push(`${inv.fish} 🐟`); if (inv.bigfish) parts.push(`${inv.bigfish} 🐠`);
+  if (inv.apple) parts.push(`${inv.apple} ${ERA.collect.emoji}`); if (inv.fish) parts.push(`${inv.fish} 🐟`); if (inv.bigfish) parts.push(`${inv.bigfish} 🐠`);
   inv.apple = inv.fish = inv.bigfish = 0;
   player.coins += total; sfx('win'); flyCoins(f.x, f.y - 30, Math.min(total, 6));
   say(f, `${parts.join(' + ')}... ¡Toma, ${total} monedas!`, 3);
-  addDiary('sold', 'La señora del puesto de la plaza me compra manzanas y pescado. Es un buen trato.');
+  addDiary('sold', ERA.sellerInfo.diary);
   saveGame();
 }
 
@@ -1123,8 +1239,8 @@ function reelIn() {
   puff(f.bob.x, f.bob.y, 10, '#cfe8f5'); player.hop = 0.35;
   if (!flags.bottle && r < 0.07) {
     flags.bottle = true; sfx('note');
-    toast('🍾 Una botella con un papel dentro: <i>«Si lees esto, el reloj ya te ha elegido. No confíes en quien vive de contar las horas.» — A.V.</i>', 7000);
-    addDiary('bottle', 'He pescado una botella con un mensaje de A.V.: «No confíes en quien vive de contar las horas». ¿El relojero? Pero la nota del bosque decía que él guarda la pieza...');
+    toast(ERA.texts.bottle[0], 7000);
+    addDiary('bottle', ERA.texts.bottle[1]);
     saveGame(); return;
   }
   if (r < 0.17) { sfx('no'); say(player, 'Una bota vieja. Genial.', 2); emote(player, '…'); return; }
@@ -1139,11 +1255,11 @@ function updateApples() {
   for (const a of apples) {
     if (a.takenDay >= day || dist(a, player) > 22) continue;
     if (player.inv.apple >= appleCap()) {
-      if (!(flags.fullT > time)) { flags.fullT = time + 4; say(player, player.inv.basket ? 'La cesta está llena.' : 'No me caben más manzanas en los bolsillos.', 2); }
+      if (!(flags.fullT > time)) { flags.fullT = time + 4; say(player, player.inv.basket ? ERA.collect.fullBag : ERA.collect.full, 2); }
       continue;
     }
-    a.takenDay = day; player.inv.apple++; sfx('coin'); leaves(a.x, a.y - 6, 4, '#d6453a');
-    say(player, `🍎 ${player.inv.apple}/${appleCap()}`, 1);
+    a.takenDay = day; player.inv.apple++; sfx('coin'); leaves(a.x, a.y - 6, 4, ERA.style.collect === 'apple' ? '#d6453a' : '#bfe3d0');
+    say(player, `${ERA.collect.emoji} ${player.inv.apple}/${appleCap()}`, 1);
   }
 }
 
@@ -1162,7 +1278,7 @@ function openMap() {
     const label = h.sign || (h.abandoned ? '?' : '');
     if (label) { g.fillStyle = '#fff'; g.fillText(label, (h.x + h.w / 2) * S, (h.y + h.h / 2) * S + 4); }
   });
-  [[ERA.shopStall, '🏪'], [ERA.buyStall, '🍎']].forEach(([p, e]) => { g.font = '16px sans-serif'; g.fillText(e, p[0] * S, p[1] * S + 6); });
+  [[ERA.shopStall, ERA.mapIcons[0]], [ERA.buyStall, ERA.mapIcons[1]]].forEach(([p, e]) => { g.font = '16px sans-serif'; g.fillText(e, p[0] * S, p[1] * S + 6); });
   g.fillStyle = '#e8402a'; g.strokeStyle = '#fff'; g.lineWidth = 2;
   g.beginPath(); g.arc(player.x / TILE * S, player.y / TILE * S, 6, 0, Math.PI * 2); g.fill(); g.stroke();
   $('mapClose').onclick = closeMap;
@@ -1221,7 +1337,7 @@ function leaveRoom() {
     if (chasing) { chasing.x = roomReturn.x; chasing.y = roomReturn.y - 4; setState(chasing, 'chase'); chasing.lastSeen = { x: player.x, y: player.y }; chasing.alert = 1; }
     if (escapedWithPiece && !chasing) {
       flags.stoleDone = true;
-      addDiary('piece1_stolen', 'He robado la pieza de la vitrina del relojero... y he salido sin que me pillen. El reloj ha vuelto a hacer tic-tac. No me siento muy orgulloso.');
+      addDiary('piece_stolen', ERA.texts.stolen);
       setTimeout(showWin, 900);
     }
   });
@@ -1254,7 +1370,7 @@ function randomFloor() {
   }
   return R(6, 6);
 }
-const behindCounter = () => player.y < R(0, 3).y;
+const behindCounter = () => player.y < R(0, 3).y && (room.counterX === undefined || player.x < R(room.counterX, 0).x);
 function updateRoom(dt) {
   // escondites (sacos, armarios)
   const hide = room.hides.find(h => dist(h, player) < 20);
@@ -1273,7 +1389,7 @@ function updateRoom(dt) {
     const o = R(...room.back);
     if (goTo(npc, o.x, o.y, 60, dt) < 4) {
       turnTo(npc, -Math.PI / 2, dt, 8); npc.reach = 0.3;
-      if (Math.random() < dt * (room.id === 'bakery' ? 6 : 2)) emit('spark', o.x + (Math.random() - .5) * 26, o.y - 34, { vx: (Math.random() - .5) * 40, vy: -40, life: 0.5, size: 3 });
+      if (Math.random() < dt * (room.id === 'bakery' ? 6 : room.id === 'clockshop' ? 2 : 0)) emit('spark', o.x + (Math.random() - .5) * 26, o.y - 34, { vx: (Math.random() - .5) * 40, vy: -40, life: 0.5, size: 3 });
     }
     if (A.t <= 0) { A.mode = 'front'; A.t = room.frontTime[0] + Math.random() * (room.frontTime[1] - room.frontTime[0]); }
   }
@@ -1296,6 +1412,7 @@ function updateRoom(dt) {
     flags.closing = true; say(npc, room.closing, 2.5);
     setTimeout(() => { flags.closing = false; if (scene !== 'town') leaveRoom(); }, 2500);
   }
+  if (room.update) room.update(dt);
   if (roomGuard) updateRoomGuard(roomGuard, dt);
 }
 function updateRoomGuard(g, dt) {
@@ -1317,6 +1434,7 @@ function updateRoomGuard(g, dt) {
 }
 // ----- Cosas que hacer dentro -----
 function roomInteractables() {
+  if (room.interact) return room.interact();
   const list = [], t = R(...room.talkAt);
   const talk = room.id === 'bakery' ? talkBaker : talkClockmaker;
   list.push({ ...t, label: 'Hablar', fn: () => { if (npcAI.mode === 'back') { say(roomNpc(), room.busy, 2); return; } talk(); } });
@@ -1392,31 +1510,39 @@ function renderRoom() {
   camY = vh >= rh + 120 ? ry + rh / 2 - vh / 2 - 30 : clamp(camY, ry - 100, ry + rh + 20 - vh);
   if (camShake > 0) { camX += (Math.random() - .5) * 10 * camShake; camY += (Math.random() - .5) * 10 * camShake; }
   ctx.setTransform(dpr * zoom, 0, 0, dpr * zoom, -camX * dpr * zoom, -camY * dpr * zoom);
-  // suelo de tablones
-  ctx.fillStyle = S.floor; ctx.fillRect(rx, ry, rw, rh);
-  ctx.strokeStyle = S.plank; ctx.lineWidth = 2;
-  for (let y = ry; y < ry + rh; y += 20) { ctx.beginPath(); ctx.moveTo(rx, y); ctx.lineTo(rx + rw, y); ctx.stroke(); }
-  for (let y = ry, i = 0; y < ry + rh; y += 20, i++) for (let x = rx + (i % 2) * 37; x < rx + rw; x += 74) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 20); ctx.stroke(); }
+  if (S.checker) {
+    // suelo de cuadros blancos y negros
+    for (let y = ry, i = 0; y < ry + rh; y += 20, i++) for (let x = rx, j = 0; x < rx + rw; x += 20, j++) { ctx.fillStyle = (i + j) % 2 ? S.checker[0] : S.checker[1]; ctx.fillRect(x, y, 20, 20); }
+  } else {
+    // suelo de tablones
+    ctx.fillStyle = S.floor; ctx.fillRect(rx, ry, rw, rh);
+    ctx.strokeStyle = S.plank; ctx.lineWidth = 2;
+    for (let y = ry; y < ry + rh; y += 20) { ctx.beginPath(); ctx.moveTo(rx, y); ctx.lineTo(rx + rw, y); ctx.stroke(); }
+    for (let y = ry, i = 0; y < ry + rh; y += 20, i++) for (let x = rx + (i % 2) * 37; x < rx + rw; x += 74) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 20); ctx.stroke(); }
+  }
   // alfombra
-  rr(ctx, R(3.5, 5).x, R(3.5, 5).y, 5 * TILE, 2.2 * TILE, 10); fs(ctx, S.rug[0], OUTL, 2);
-  rr(ctx, R(3.8, 5.25).x, R(3.8, 5.25).y, 4.4 * TILE, 1.7 * TILE, 8); ctx.strokeStyle = S.rug[1]; ctx.lineWidth = 2; ctx.stroke();
+  if (S.rug) {
+    rr(ctx, R(3.5, 5).x, R(3.5, 5).y, 5 * TILE, 2.2 * TILE, 10); fs(ctx, S.rug[0], OUTL, 2);
+    rr(ctx, R(3.8, 5.25).x, R(3.8, 5.25).y, 4.4 * TILE, 1.7 * TILE, 8); ctx.strokeStyle = S.rug[1]; ctx.lineWidth = 2; ctx.stroke();
+  }
   // pared del fondo
   const wallTop = ry - 90;
   rr(ctx, rx, wallTop, rw, ry + TILE - wallTop, 0); fs(ctx, S.wall, null);
   ctx.fillStyle = S.stripe; for (let x = rx + 10; x < rx + rw; x += 26) ctx.fillRect(x, wallTop, 10, ry + TILE - wallTop);
   ctx.fillStyle = S.side; ctx.fillRect(rx, ry + TILE - 12, rw, 12);
-  const glowAt = room.id === 'bakery' ? drawBakeryBack(wallTop) : drawClockshopBack(wallTop);
+  const glowAt = room.drawBack ? room.drawBack(wallTop) : room.id === 'bakery' ? drawBakeryBack(wallTop) : drawClockshopBack(wallTop);
 
   // objetos y personajes ordenados por profundidad
   const list = [];
   const ct = R(1, 3);
-  if (room.id === 'bakery') list.push([ct.y + TILE, () => drawCounter(ct.x, ct.y, 7)]);
+  if (room.drawFurniture) room.drawFurniture(list);
+  else if (room.id === 'bakery') list.push([ct.y + TILE, () => drawCounter(ct.x, ct.y, 7)]);
   else { list.push([ct.y + TILE, () => drawCounter(ct.x, ct.y, 4)]); list.push([R(7, 3).y + TILE, () => drawVitrina(R(7, 3))]); }
-  room.hides.forEach(h => list.push([h.y, () => h.type === 'sack' ? drawSack(h) : drawCabinet(h)]));
+  room.hides.forEach(h => list.push([h.y, () => (HIDE_DRAW[h.type] || drawCabinet)(h)]));
   const npc = roomNpc();
   list.push([npc.y, () => { drawPerson(npc, LOOKS[room.look]); if (room.id === 'clockshop' && npcAI.mode === 'back' && dist(npc, R(...room.back)) < 6) drawLoupe(npc); }]);
+  if (!player.hidden) list.push([player.y, () => drawPerson(player, playerLook())]);
   if (roomGuard) list.push([roomGuard.y, () => drawPerson(roomGuard, LOOKS.guard)]);
-  if (!player.hidden) list.push([player.y, () => drawPerson(player, LOOKS[player.disguised ? (player.inv.suit ? 'suit' : 'disguised') : 'modern'])]);
   list.sort((a, b) => a[0] - b[0]).forEach(([, fn]) => fn());
   // paredes laterales (y la despensa de la panadería)
   ctx.fillStyle = S.side; ctx.fillRect(rx - 16, wallTop, 16, ry + rh - wallTop + 10); ctx.fillRect(rx + rw, wallTop, 16, ry + rh - wallTop + 10);
@@ -1604,6 +1730,8 @@ function drawCabinet(c) {
   circ(ctx, -4, -44, 2); circ(ctx, 4, -44, 2); ctx.fillStyle = '#e8c45a'; ctx.fill();
   ctx.restore();
 }
+const HIDE_DRAW = { sack: drawSack, cabinet: drawCabinet };
+const playerLook = () => LOOKS[player.disguised ? (player.inv.suit ? 'suit' : 'disguised') : 'modern'];
 function peekEyes(x, y, sc = 1) {
   const blink = Math.sin(time * 3) > 0.95;
   [-5, 5].forEach(ex => { ell(ctx, x + ex * sc, y, 3.2 * sc, blink ? 0.6 : 3.4 * sc); fs(ctx, '#fff', OUTL, 1.2); if (!blink) { circ(ctx, x + ex * sc + Math.sin(time) * 1.2, y + 0.5, 1.5 * sc); ctx.fillStyle = '#222'; ctx.fill(); } });
@@ -1649,14 +1777,14 @@ function searchHollow() {
   if (hollowDone) { say(player, 'El hueco está vacío.', 1.5); return; }
   hollowDone = true; player.coins += 4; sfx('note'); emote(player, '!');
   const [hx, hy] = ERA.hollow; leaves((hx + .5) * TILE, hy * TILE + 20, 10);
-  toast('🌳 Dentro del tronco hueco: 4 monedas y una página arrancada:<br><i>«El reloj no viaja al pasado: viaja hacia lo que se perdió.» — A.V.</i>', 7000);
-  addDiary('hollow', 'El gato negro me llevó a un árbol hueco. Dentro, una página de A.V.: «El reloj no viaja al pasado: viaja hacia lo que se perdió.»');
+  toast(ERA.texts.hollow[0], 7000);
+  addDiary('hollow', ERA.texts.hollow[1]);
   addSecret('hollow');
 }
 function readWatcherNote() {
   sfx('note'); emote(player, '!');
-  toast('✉️ Una nota escrita a toda prisa:<br><i>«No eres el único que busca las piezas.»</i>', 5500);
-  addDiary('watcher', 'La figura encapuchada dejó una nota: «No eres el único que busca las piezas.» Alguien más está detrás del reloj.');
+  toast(ERA.texts.watcher[0], 6500);
+  addDiary('watcher', ERA.texts.watcher[1]);
   addSecret('watcher');
   watcher.note = null;
 }
@@ -1871,12 +1999,12 @@ function updateClock(dt) {
   if (hour >= 24) { hour -= 24; day++; }
   if (hour >= 21 && flags.nightDay !== day) {
     flags.nightDay = day;
-    addDiary('night', 'Ha anochecido. Las calles se vacían, el relojero cierra... y los guardias encienden sus faroles.');
+    addDiary('night', ERA.texts.night);
   }
   if (hour >= 22.5 && !flags.sleepy) { flags.sleepy = true; say(player, 'Qué sueño... necesito un sitio blandito donde dormir.', 3); }
-  if (job.active && hour >= 12 && hour < 20) {
+  if (job.active && hour >= ERA.job.until && hour < 22) {
     job.active = false; job.doneDay = day;
-    toast('🕛 Mediodía... el pan ya no está recién hecho. Hoy no hay paga extra.', 4000);
+    toast(ERA.job.expire, 4000);
   }
 }
 function update(dt) {
@@ -1893,9 +2021,10 @@ function update(dt) {
   updateApples();
   if (flags.stolePiece && !flags.stoleDone && !guards.some(g => g.state === 'chase')) {
     flags.stoleDone = true;
-    addDiary('piece1_stolen', 'He robado la pieza de la vitrina del relojero y he escapado. El reloj ha vuelto a hacer tic-tac. No me siento muy orgulloso.');
+    addDiary('piece_stolen', ERA.texts.stolen);
     setTimeout(showWin, 900);
   }
+  if (ERA.update) ERA.update(dt);
   updateCat(dt);
   updateWatcher(dt);
   for (const g of guards) { updateGuard(g, dt); if (state !== 'play') return; }
@@ -1909,7 +2038,7 @@ function update(dt) {
 }
 // Animaciones que siguen aunque el juego esté en pausa (p. ej. al ser atrapado)
 function tickAnims(dt) {
-  const ents = [player, ...guards, ...villagers, clockmaker, baker, shopkeeper, fruitseller, cat, watcher];
+  const ents = [player, ...guards, ...villagers, clockmaker, baker, shopkeeper, fruitseller, cat, watcher, lola, elder].filter(Boolean);
   if (room) for (const h of room.hides) if (h.wob > 0) h.wob = Math.max(0, h.wob - dt);
   for (const e of ents) {
     for (const k of ['hop', 'shake', 'reach', 'spin', 'raise']) if (e[k] > 0) e[k] = Math.max(0, e[k] - dt);
@@ -1934,7 +2063,7 @@ function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /*
 function saveGame() {
   if (!player || state === 'intro') return;
   const data = {
-    v: 1, date: Date.now(),
+    v: 1, date: Date.now(), chapter,
     player: { x: scene === 'town' ? player.x : roomReturn.x, y: scene === 'town' ? player.y : roomReturn.y, coins: player.coins, disguised: player.disguised, dir: player.dir },
     pieces, bought, diary, secrets: [...secrets], hasKey, houseOpen, hollowDone, told: !!clockmaker.toldValverde,
     cat: { wi: cat.wi, x: cat.x, y: cat.y, seen: cat.seen },
@@ -1947,6 +2076,7 @@ function saveGame() {
 }
 function loadGame() {
   const d = readSave(); if (!d) return false;
+  if ((d.chapter || 0) !== chapter) setEra(d.chapter || 0);
   initWorld();
   Object.assign(player, d.player);
   pieces = d.pieces; bought = d.bought; diary = d.diary || []; secrets = new Set(d.secrets);
@@ -1964,7 +2094,7 @@ function loadGame() {
 
 function startPlay() {
   hideScreen(); state = 'play'; setDuck(1);
-  addDiary('start', 'Le di cuerda al viejo reloj del desván y todo se volvió blanco. He despertado en un bosque. El reloj se ha parado.');
+  addDiary('start', ERA.texts.start);
   toast(`📓 Tu diario guarda lo que descubres. ${isTouch ? 'Tócalo arriba' : 'Pulsa J'} para leerlo.`, 4500);
 }
 // Botón que pide confirmación con un segundo toque
@@ -2064,12 +2194,12 @@ function startLogo() {
 }
 function showIntro() {
   state = 'intro'; setDuck(0.6);
-  const d = readSave();
+  const d = readSave(), E = d ? ERAS[d.chapter || 0] || ERA1920 : ERA1920;
   showScreen(`
     <canvas id="logoCv" aria-label="The Lost Watch"></canvas>
-    <p class="sub">Capítulo 1 · ${ERA.name}</p>
-    <p class="story">Encontraste un viejo reloj de bolsillo en el desván.<br>Le diste cuerda... y todo cambió.</p>
-    ${d ? `<button id="contGame" class="big">▶ Continuar</button><p class="savedinfo">Día ${d.day || 1} · 🪙 ${d.player.coins} · ⌚ ${d.pieces}/${TOTAL_PIECES} · 🔍 ${d.secrets.length}/${ERA.secretsTotal}</p>` : ''}
+    <p class="sub">${E.title}</p>
+    <p class="story">${E.story}</p>
+    ${d ? `<button id="contGame" class="big">▶ Continuar</button><p class="savedinfo">Día ${d.day || 1} · 🪙 ${d.player.coins} · ⌚ ${d.pieces}/${TOTAL_PIECES} · 🔍 ${d.secrets.length}/${E.secretsTotal}</p>` : ''}
     <button id="newGame" class="${d ? 'secondary' : 'big'}">${d ? 'Nueva partida' : '▶ Jugar'}</button>
     <details class="controls"><summary>🎮 Controles</summary>
       <b>PC:</b> WASD / flechas · <b>Mayús</b> correr · <b>C</b> de puntillas · <b>E</b> / <b>Espacio</b> interactuar · <b>J</b> diario · <b>M</b> mapa · <b>Esc</b> pausa<br>
@@ -2078,7 +2208,7 @@ function showIntro() {
   $('screen').classList.add('intro');
   startLogo();
   if (d) $('contGame').onclick = () => { audioInit(); sfx('note'); loadGame(); hideScreen(); state = 'play'; setDuck(1); toast('💾 Partida cargada', 1800); };
-  const start = () => { audioInit(); sfx('note'); clearSave(); initWorld(); startPlay(); };
+  const start = () => { audioInit(); sfx('note'); clearSave(); if (chapter !== 0) setEra(0); initWorld(); startPlay(); };
   if (d) confirmBtn($('newGame'), '¿Seguro? Se borrará tu partida', start); else $('newGame').onclick = start;
 }
 
@@ -2105,7 +2235,7 @@ function openPause() {
   $('resumeBtn').onclick = closePause;
   $('fsBtn').onclick = () => { const el = document.documentElement; if (document.fullscreenElement) document.exitFullscreen(); else if (el.requestFullscreen) el.requestFullscreen().catch(() => {}); };
   confirmBtn($('menuBtn'), '¿Salir? Lo no guardado se perderá', showIntro);
-  confirmBtn($('restartBtn'), '¿Seguro? Perderás todo el progreso', () => { clearSave(); initWorld(); startPlay(); });
+  confirmBtn($('restartBtn'), '¿Seguro? Perderás todo el progreso', () => { clearSave(); if (chapter !== 0) setEra(0); initWorld(); startPlay(); });
 }
 function closePause() { if (state !== 'pause') return; hideScreen(); state = 'play'; setDuck(1); }
 $('btnPause').addEventListener('click', () => state === 'pause' ? closePause() : openPause());
@@ -2126,8 +2256,8 @@ function showCaught() {
   $('contBtn').onclick = () => {
     if (scene !== 'town') exitScene();
     if (flags.stolePiece && !flags.stoleDone) {
-      flags.stolePiece = false; flags.clockKey = false; pieces = 0; bought = false;
-      addDiary('piece_taken', 'Me pillaron con la pieza robada. Me la han quitado... y la llavecita también.');
+      flags.stolePiece = false; flags.clockKey = false; pieces = ERA.pieceBase || 0; bought = false;
+      addDiary('piece_taken', ERA.texts.caughtPiece);
     }
     player.coins -= lost; player.disguised = false; player.stealT = 0;
     const j = P(ERA.jail); player.x = j.x; player.y = j.y; player.stamina = 1; player.dir = Math.PI / 2;
@@ -2139,15 +2269,32 @@ function showCaught() {
 function showWin() {
   $('diary').style.display = 'none';
   state = 'win';
+  const next = ERAS[chapter + 1];
   showScreen(`
-    <h2>⌚ Pieza 1 de ${TOTAL_PIECES}</h2>
-    <p>El reloj vuelve a hacer <i>tic-tac</i>. Las agujas giran solas, cada vez más rápido...</p>
+    <h2>⌚ Pieza ${pieces} de ${TOTAL_PIECES}</h2>
+    <p>${ERA.winText || 'El reloj vuelve a hacer <i>tic-tac</i>. Las agujas giran solas, cada vez más rápido...'}</p>
     <p>Secretos descubiertos: <b>${secrets.size}/${ERA.secretsTotal}</b></p>
-    <p class="sub">Fin del prototipo.</p>
-    <button id="keepBtn">Seguir explorando</button><button id="againBtn">Jugar de nuevo</button>`);
+    ${next ? `<button id="travelBtn" class="big">⏩ Viajar a ${next.year}</button><br>` : `<p class="sub">${ERA.endText || 'Continuará...'}</p>`}
+    <button id="keepBtn" class="secondary">Seguir explorando</button><button id="againBtn" class="secondary">Jugar de nuevo</button>`);
   saveGame();
+  if (next) $('travelBtn').onclick = () => travelTo(chapter + 1);
   $('keepBtn').onclick = () => { hideScreen(); state = 'play'; };
-  confirmBtn($('againBtn'), '¿Seguro? Empezarás desde cero', () => { clearSave(); initWorld(); hideScreen(); startPlay(); });
+  confirmBtn($('againBtn'), '¿Seguro? Empezarás desde cero', () => { clearSave(); if (chapter !== 0) setEra(0); initWorld(); hideScreen(); startPlay(); });
+}
+// Viaje en el tiempo: destello, agujas locas... y una nueva época
+function travelTo(i) {
+  hideScreen(); state = 'fade'; sfx('win');
+  const f = $('fade'); f.classList.add('white', 'on');
+  if (actx) { const t = actx.currentTime; for (let k = 0; k < 14; k++) tone(300 + k * 90, t + k * 0.07, 0.25, { type: 'sine', vol: 0.03, slide: 1.5 }); }
+  setTimeout(() => {
+    const keep = pieces;
+    setEra(i); initWorld(); pieces = Math.max(keep, ERA.pieceBase || 0);
+    f.classList.remove('on');
+    setTimeout(() => f.classList.remove('white'), 700);
+    startPlay();
+    toast(ERA.arrive || `⏳ ${ERA.name}`, 6000);
+    saveGame();
+  }, 1600);
 }
 
 /* =========================================================
@@ -2176,7 +2323,7 @@ function drawClothesline() {
   const lx = line.x, ly = line.y;
   [-62, 58].forEach(o => { rr(ctx, lx + o, ly - 44, 5, 48, 2); fs(ctx, '#7a5232'); });
   ctx.strokeStyle = '#f5efe0'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(lx - 60, ly - 42); ctx.quadraticCurveTo(lx, ly - 32, lx + 60, ly - 42); ctx.stroke();
-  const clothes = player.disguised ? [['#f3ecd8', 's'], ['#a9c3dc', 't']] : [['#f3ecd8', 's'], ['#7a5a40', 'v'], ['#5a4632', 'c'], ['#a9c3dc', 't']];
+  const clothes = player.disguised ? [ERA.clothes[0], ERA.clothes[3]] : ERA.clothes;
   clothes.forEach(([c, k], i) => {
     const cx = lx - 40 + i * 26, cy = ly - 38 + Math.abs(cx - lx) * -0.08 + 6;
     ctx.save(); ctx.translate(cx, cy); ctx.rotate(Math.sin(time * 2.5 + i) * 0.12);
@@ -2186,19 +2333,24 @@ function drawClothesline() {
     ctx.restore();
   });
 }
-function drawGroundProps() {
-  // nota
+function drawNote(note) {
   ctx.save(); ctx.translate(note.x, note.y); ctx.rotate(0.3 + Math.sin(time * 3) * 0.05);
   rr(ctx, -10, -7, 20, 14, 2); fs(ctx, '#f7f0dc', OUTL, 1.4);
   ctx.strokeStyle = '#a89a8a'; ctx.lineWidth = 1; [-2, 2].forEach(y => { ctx.beginPath(); ctx.moveTo(-6, y); ctx.lineTo(6, y); ctx.stroke(); });
   ctx.restore();
-  // piedra
+}
+function drawStone(stone) {
   ell(ctx, stone.x + 3, stone.y + 9, 18, 6); ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fill();
   ctx.beginPath(); ctx.moveTo(stone.x - 17, stone.y + 8); ctx.quadraticCurveTo(stone.x - 19, stone.y - 14, stone.x - 2, stone.y - 18); ctx.quadraticCurveTo(stone.x + 18, stone.y - 15, stone.x + 17, stone.y + 8); ctx.closePath(); fs(ctx, '#a3a7af', OUTL, 2);
   ell(ctx, stone.x - 5, stone.y - 9, 7, 4); ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fill();
   ctx.strokeStyle = '#6f7380'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(stone.x - 8, stone.y - 2); ctx.lineTo(stone.x - 5, stone.y - 8); ctx.lineTo(stone.x - 2, stone.y - 2); ctx.moveTo(stone.x + 2, stone.y - 8); ctx.lineTo(stone.x + 5, stone.y - 2); ctx.lineTo(stone.x + 8, stone.y - 8); ctx.stroke();
+}
+const SPOT_DRAW = { note: drawNote, stone: drawStone };
+function drawGroundProps() {
+  for (const sp of spots) if (SPOT_DRAW[sp.type] && !sp.tall) SPOT_DRAW[sp.type](sp);
   // cestas (solo con el mercado abierto)
   if (inHours(ERA.hours.market)) for (const b of baskets) {
+    if (ERA.style.basket !== 'basket') { BASKET_DRAW[ERA.style.basket](b); continue; }
     const s = 1 + (b.wob > 0 ? Math.sin(b.wob * 40) * 0.08 : 0);
     ctx.save(); ctx.translate(b.x, b.y); ctx.scale(s, 1 / s);
     ell(ctx, 2, 10, 17, 5); ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fill();
@@ -2273,6 +2425,12 @@ function drawHouseDyn(h, i) {
     rr(ctx, x + w.lx + 3, y + w.ly + 3, 20, 16, 3); ctx.fillStyle = 'rgba(255,214,120,.92)'; ctx.fill();
     ctx.strokeStyle = '#fbf6ea'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + w.lx + 13, y + w.ly + 3); ctx.lineTo(x + w.lx + 13, y + w.ly + 19); ctx.moveTo(x + w.lx + 3, y + w.ly + 11); ctx.lineTo(x + w.lx + 23, y + w.ly + 11); ctx.stroke();
   }
+  if (h.neon && darkness() > 0.15) {
+    const cx = x + G.w / 2, cy = y + G.rBot - 20, k = darkness() * (0.8 + Math.sin(time * 9) * 0.06 + (Math.random() < 0.01 ? -0.4 : 0));
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    const gr = ctx.createRadialGradient(cx, cy, 4, cx, cy, 110); gr.addColorStop(0, `rgba(255,90,180,${0.45 * k})`); gr.addColorStop(1, 'rgba(255,90,180,0)');
+    ctx.fillStyle = gr; ctx.fillRect(cx - 110, cy - 110, 220, 220); ctx.restore();
+  }
   if (h.abandoned && houseOpen) {
     const dx = x + G.doorX, dy = y + G.doorY;
     ctx.beginPath(); ctx.moveTo(dx, dy + 34); ctx.lineTo(dx, dy + 12); ctx.arc(dx + 12, dy + 12, 12, Math.PI, 0); ctx.lineTo(dx + 24, dy + 34); ctx.closePath(); fs(ctx, '#1e1a18', OUTL, 2);
@@ -2281,6 +2439,16 @@ function drawHouseDyn(h, i) {
 }
 function drawLamp(l) {
   const on = darkness() > 0.25;
+  if (ERA.style.lamp === 'modern') {
+    // farola moderna con brazo curvo
+    ell(ctx, l.x + 3, l.y + 3, 9, 3.5); ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fill();
+    rr(ctx, l.x - 3, l.y - 86, 6, 88, 2); fs(ctx, '#5a6068');
+    ctx.strokeStyle = OUTL; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(l.x, l.y - 84); ctx.quadraticCurveTo(l.x, l.y - 98, l.x + 16, l.y - 96); ctx.stroke();
+    ctx.strokeStyle = '#5a6068'; ctx.lineWidth = 3.5; ctx.stroke();
+    ell(ctx, l.x + 18, l.y - 93, 11, 5); fs(ctx, '#5a6068');
+    ell(ctx, l.x + 18, l.y - 90, 8, 3); ctx.fillStyle = on ? '#fff2b0' : '#d8d8d0'; ctx.fill();
+    return;
+  }
   ell(ctx, l.x + 3, l.y + 3, 9, 3.5); ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fill();
   rr(ctx, l.x - 2.5, l.y - 62, 5, 64, 2); fs(ctx, '#3a3a46');
   rr(ctx, l.x - 6, l.y - 4, 12, 5, 2); fs(ctx, '#3a3a46');
@@ -2310,10 +2478,12 @@ function signBox(text, cx, cy, size, maxW, bg = '#f6ecd4') {
   ctx.textBaseline = 'alphabetic';
 }
 // Puesto del mercado con toldo de rayas
+const STALL_GOODS = {};
 function drawStall(p, col, sign, keeper, look) {
   const x = p.x, y = p.y, open = inHours(ERA.hours.market);
   ell(ctx, x + 3, y + 16, 46, 9); ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fill();
   if (open) drawPerson(keeper, LOOKS[look]);
+  if (STALL_GOODS[sign]) { STALL_GOODS[sign](x, y, col, open); signBox(sign, x, y - 81, 10, 96); return; }
   // mostrador
   rr(ctx, x - 40, y - 8, 80, 24, 4); fs(ctx, '#a8784a', OUTL, 2);
   ctx.strokeStyle = '#8a5f36'; ctx.lineWidth = 1.2; for (let k = -30; k <= 30; k += 15) { ctx.beginPath(); ctx.moveTo(x + k, y - 4); ctx.lineTo(x + k, y + 13); ctx.stroke(); }
@@ -2335,7 +2505,9 @@ function drawStall(p, col, sign, keeper, look) {
   }
   signBox(sign, x, y - 81, 10, 96);
 }
+const BASKET_DRAW = {}, COLLECT_DRAW = {};
 function drawApples() {
+  if (ERA.style.collect !== 'apple') { for (const a of apples) if (a.takenDay < day) COLLECT_DRAW[ERA.style.collect](a); return; }
   for (const a of apples) if (a.takenDay < day) {
     ell(ctx, a.x + 1, a.y + 6, 6, 2.4); ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fill();
     circ(ctx, a.x, a.y, 6); fs(ctx, '#d6453a', OUTL, 1.5);
@@ -2361,9 +2533,10 @@ function drawLighting(camX, camY) {
   if (lightCv.width !== cv.width || lightCv.height !== cv.height) { lightCv.width = cv.width; lightCv.height = cv.height; }
   const k = dpr * zoom, lights = [];
   const flick = Math.sin(time * 9) * 0.03 + Math.sin(time * 23) * 0.02;
-  lampPos().forEach(l => lights.push([l.x, l.y - 40, 135 * (1 + flick), 1]));
+  lampPos().forEach(l => lights.push([l.x + (ERA.style.lamp === 'modern' ? 18 : 0), l.y - 40, 135 * (1 + flick), 1]));
   guards.forEach(g => lights.push([g.x, g.y - 20, 95, 0.9]));
   if (windowsLit()) ERA.houses.forEach(h => { if (!h.abandoned) houseWindows(h).forEach(w => lights.push([w.x, w.y + 18, 55, 0.75])); });
+  ERA.houses.forEach(h => { if (h.neon) lights.push([(h.x + h.w / 2) * TILE, (h.y + h.h) * TILE - 30, 120, 0.9]); });
   lights.push([player.x, player.y - 25, 70, 0.4]);
   lctx.globalCompositeOperation = 'source-over';
   lctx.clearRect(0, 0, lightCv.width, lightCv.height);
@@ -2446,14 +2619,16 @@ function render() {
   bushes.forEach(b => list.push([b.y + 14, () => drawBush(b)]));
   list.push([line.y, drawClothesline]);
   lampPos().forEach(l => list.push([l.y, () => drawLamp(l)]));
-  list.push([P(ERA.shopStall).y + 14, () => drawStall(P(ERA.shopStall), '#4f8a5f', 'ULTRAMARINOS', shopkeeper, 'shopkeeper')]);
-  list.push([P(ERA.buyStall).y + 14, () => drawStall(P(ERA.buyStall), '#c0504d', 'FRUTA Y PESCADO', fruitseller, 'fruitseller')]);
+  ERA.stalls.forEach(st => { const p = P(ERA[st.at]); list.push([p.y + 14, () => drawStall(p, st.col, st.sign, st.kind === 'shop' ? shopkeeper : fruitseller, st.keeper)]); });
+  for (const sp of spots) if (sp.tall && SPOT_DRAW[sp.type]) list.push([sp.y, () => SPOT_DRAW[sp.type](sp)]);
+  if (ERA.drawExtras) ERA.drawExtras(list);
   villagers.forEach(v => { if (!v.inside) list.push([v.y, () => drawPerson(v, LOOKS[v.look])]); });
   const night = darkness() > 0.3;
   guards.forEach(g => list.push([g.y, () => { drawPerson(g, LOOKS.guard); if (night) drawLantern(g); }]));
+  if (elder && !elder.away) list.push([elder.y, () => drawPerson(elder, LOOKS.elder)]);
   list.push([cat.y, () => drawCat(cat)]);
   if (!watcher.gone && watcher.alpha > 0.01) list.push([watcher.y, () => drawPerson(watcher, LOOKS.hood, watcher.alpha)]);
-  if (!player.hidden) list.push([player.y, () => { drawPerson(player, LOOKS[player.disguised ? (player.inv.suit ? 'suit' : 'disguised') : 'modern']); if (fishing) drawRod(); if (job.active && job.delivered.length < job.targets.length) drawBread(player); }]);
+  if (!player.hidden) list.push([player.y, () => { drawPerson(player, playerLook()); if (fishing) drawRod(); if (job.active && job.delivered.length < job.targets.length) (ERA.drawCarry || drawBread)(player); }]);
   list.sort((a, b) => a[0] - b[0]).forEach(([, fn]) => fn());
 
   drawParts();
@@ -2473,7 +2648,7 @@ function render() {
 let lastHud = '';
 function updateHud() {
   const clk = `${darkness() > 0.5 ? '🌙' : '☀️'} ${clockStr()}`;
-  const iv = player.inv, invTxt = [iv.apple && `🍎${iv.apple}`, iv.fish && `🐟${iv.fish}`, iv.bigfish && `🐠${iv.bigfish}`, player.snackT > 0 && '🥪'].filter(Boolean).join(' ');
+  const iv = player.inv, invTxt = [iv.apple && `${ERA.collect.emoji}${iv.apple}`, iv.fish && `🐟${iv.fish}`, iv.bigfish && `🐠${iv.bigfish}`, player.snackT > 0 && ERA.snackEmoji].filter(Boolean).join(' ');
   const s = `${player.coins}|${pieces}|${clk}|${day}|${invTxt}|${iv.map}`;
   if (s !== lastHud) {
     lastHud = s; $('hCoins').textContent = `🪙 ${player.coins}`; $('hPiece').textContent = `⌚ ${pieces}/${TOTAL_PIECES}`;
@@ -2499,10 +2674,13 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 
-buildMap(); townMap = map;
-buildGround();
-buildArt();
-initWorld();
-resize();
-showIntro();
-requestAnimationFrame(loop);
+// Arranque (se llama desde index.html, cuando ya están cargados todos los capítulos)
+function boot() {
+  buildMap(); townMap = map;
+  buildGround();
+  buildArt();
+  initWorld();
+  resize();
+  showIntro();
+  requestAnimationFrame(loop);
+}

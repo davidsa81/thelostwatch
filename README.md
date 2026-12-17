@@ -4,7 +4,13 @@ Un juego de sigilo y misterio para navegador (PC y móvil).
 
 Encontraste un viejo reloj de bolsillo en el desván. Le diste cuerda... y apareciste en **Villarreloj, 1920**.
 Pasa desapercibido, consigue ropa de la época, evita a los guardias, gana (o roba) monedas
-y descubre los secretos del pueblo para conseguir la primera pieza del reloj.
+y descubre los secretos del pueblo para conseguir las piezas del reloj.
+
+## Capítulos
+
+1. **Villarreloj, 1920** — la relojería, la panadería y el misterio de A.V.
+2. **Villarreloj, 1955** — el mismo pueblo 35 años después: la Cafetería Luna, la gramola y la vieja Rosa.
+3. *Próximamente:* **1347**, la Edad Media.
 
 ## Cómo jugar
 
@@ -12,8 +18,8 @@ Abre `index.html` en cualquier navegador. No necesita instalar nada.
 
 | | PC | Móvil |
 |---|---|---|
-| Moverse | WASD / flechas | Arrastrar a la izquierda |
-| Correr | Mayús | 🏃 |
+| Moverse | WASD / flechas | Arrastrar el dedo |
+| Correr | Mayús | Mantener 🏃 |
 | De puntillas | C | Arrastrar poco |
 | Interactuar | E / Espacio | ✋ |
 | Diario | J | 📓 |
@@ -23,10 +29,10 @@ Abre `index.html` en cualquier navegador. No necesita instalar nada.
 ## Características
 
 - Ciclo de día y noche con horarios para vecinos y tiendas
-- Interiores con sigilo: panadería y relojería
-- Trabajos: reparto de pan, pesca y recogida de manzanas
+- Interiores con sigilo: panadería, relojería y cafetería
+- Trabajos: reparto de pan y de batidos, pesca, manzanas y botellas
 - Tienda, inventario y mapa
-- 7 secretos ocultos
+- 7 secretos ocultos en cada capítulo
 - Música y sonidos generados por código
 - Guardado de partida en el navegador
 
