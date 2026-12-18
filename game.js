@@ -1781,7 +1781,7 @@ const ROOM_STYLE = {
 function renderRoom() {
   const S = ROOM_STYLE[room.id];
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.fillStyle = '#1d1510'; ctx.fillRect(0, 0, cv.width, cv.height);
+  drawRoomBackdrop();   // el pueblo de fondo, oscurecido (doors.js)
   const rw = room.grid[0].length * TILE, rh = room.grid.length * TILE, rx = room.ox * TILE, ry = room.oy * TILE;
   let camX = player.x - vw / 2, camY = player.y - 30 - vh / 2;
   camX = vw >= rw + 40 ? rx + rw / 2 - vw / 2 : clamp(camX, rx - 20, rx + rw + 20 - vw);
