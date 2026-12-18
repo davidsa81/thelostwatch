@@ -1053,7 +1053,31 @@ function say(ent, text, t = 2.2) {
   bubbles.push({ ent, text, t, max: t });
 }
 const toastQueue = []; let toastBusy = false;
-function toast(text, ms = 3500) { toastQueue.push([text, ms]); if (!toastBusy) nextToast(); }
+function toast(text, ms = 3500) { if (ms >= 5000) { clue(text); return; } toastQueue.push([text, ms]); if (!toastBusy) nextToast(); }
+// Pistas y textos importantes: cuadro grande que para el juego hasta que el jugador lo cierra
+const clueQueue = []; let clueOpenT = 0, cluePrev = 'play';
+function clue(text) { clueQueue.push(text); if (state !== 'clue') nextClue(); else $('clueMore').textContent = `(${clueQueue.length} más)`; }
+function nextClue() {
+  if (!clueQueue.length) return;
+  if (state !== 'clue') cluePrev = state;
+  state = 'clue'; clueOpenT = performance.now();
+  $('clueText').innerHTML = clueQueue.shift();
+  $('clueMore').textContent = clueQueue.length ? `(${clueQueue.length} más)` : '';
+  $('clue').style.display = 'flex';
+}
+function closeClue() {
+  if (state !== 'clue' || performance.now() - clueOpenT < 400) return;
+  sfx('cloth');
+  if (clueQueue.length) { nextClue(); return; }
+  $('clue').style.display = 'none';
+  state = ['fade', 'clue', 'intro'].includes(cluePrev) ? 'play' : cluePrev;
+}
+$('clue').addEventListener('click', closeClue);
+addEventListener('keydown', e => {
+  if (state !== 'clue') return;
+  if (['e', ' ', 'enter', 'escape'].includes(e.key.toLowerCase())) { closeClue(); e.preventDefault(); }
+  e.stopImmediatePropagation();
+}, true);
 function nextToast() {
   const el = $('toast');
   if (!toastQueue.length) { toastBusy = false; el.style.opacity = 0; return; }
