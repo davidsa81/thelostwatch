@@ -31,6 +31,9 @@ Abre `index.html` en cualquier navegador. No necesita instalar nada.
 | Pausa | Esc / P | ⏸ |
 
 ## Características
+- **Hambre y comida**: la barra 🍗 baja poco a poco y, si llega a cero, te desmayas. Consigue comida
+  (fruta, moras de los arbustos, pescado, setas, huevos, el mercado, las cestas...) y siéntate a comer en las
+  **hogueras** que hay en cada zona. El pescado, las setas y los huevos se asan en la hoguera.
 
 - Ciclo de día y noche con horarios para vecinos y tiendas
 - Interiores con sigilo: panadería, relojería y cafetería

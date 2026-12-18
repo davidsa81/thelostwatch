@@ -917,7 +917,7 @@ const windowsLit = () => (hour >= 18.5 && hour < 23.5) || (hour >= 5 && hour < 7
 function makePlayer() {
   const s = P(Z.start || ERA.start);
   return { x: s.x, y: s.y, r: 11, dir: Math.PI / 2, coins: 0, disguised: false, hidden: false, running: false, moving: false, stamina: 1, stealT: 0, step: 0, seed: 1, dustT: 0, inBush: null,
-    inv: { rod: false, basket: false, map: false, suit: false, apple: 0, fish: 0, bigfish: 0, mush: 0, egg: 0, herb: 0 }, snackT: 0 };
+    inv: { rod: false, basket: false, map: false, suit: false, apple: 0, fish: 0, bigfish: 0, mush: 0, egg: 0, herb: 0, berry: 0, snack: 0, picnic: 0 }, snackT: 0, hunger: 1 };
 }
 function resetGuards() {
   guards = Z.guards.map((path, i) => {
@@ -1376,7 +1376,7 @@ function buy(id) {
   if (player.coins < it.price) return;
   player.coins -= it.price; sfx('coin');
   let msg = '';
-  if (id === 'snack') { player.snackT = 90; player.stamina = 1; msg = ERA.shopInfo.msgs.snack; }
+  if (id === 'snack') { player.inv.snack = (player.inv.snack || 0) + 1; msg = `${ERA.snackEmoji} Guardado en la mochila. Cómetelo junto a una hoguera: llena la tripa y da energía para correr.`; }
   else {
     player.inv[id] = true;
     msg = id === 'map' ? `🗺️ Ya puedes consultar el mapa (${isTouch ? 'botón 🗺️' : 'tecla M'}).` : ERA.shopInfo.msgs[id];
@@ -2289,7 +2289,7 @@ function saveGame() {
   if (!player || state === 'intro') return;
   const data = {
     v: 1, date: Date.now(), chapter, zone: zoneId,
-    player: { x: scene === 'town' ? player.x : roomReturn.x, y: scene === 'town' ? player.y : roomReturn.y, coins: player.coins, disguised: player.disguised, dir: player.dir },
+    player: { x: scene === 'town' ? player.x : roomReturn.x, y: scene === 'town' ? player.y : roomReturn.y, coins: player.coins, disguised: player.disguised, dir: player.dir, hunger: player.hunger },
     pieces, bought, diary, secrets: [...secrets], hasKey, houseOpen, hollowDone, told: !!clockmaker.toldValverde,
     cat: { wi: cat.wi, x: cat.x, y: cat.y, seen: cat.seen },
     watcher: { i: watcher.i, gone: watcher.gone, note: watcher.note, x: watcher.x, y: watcher.y },
@@ -2958,7 +2958,7 @@ function render() {
 let lastHud = '';
 function updateHud() {
   const clk = `${darkness() > 0.5 ? '🌙' : '☀️'} ${clockStr()}`;
-  const iv = player.inv, invTxt = [iv.apple && `${ERA.collect.emoji}${iv.apple}`, iv.fish && `🐟${iv.fish}`, iv.bigfish && `🐠${iv.bigfish}`, iv.mush && `🍄${iv.mush}`, iv.egg && `🥚${iv.egg}`, iv.herb && `🌿${iv.herb}`, player.snackT > 0 && ERA.snackEmoji].filter(Boolean).join(' ');
+  const iv = player.inv, invTxt = [iv.apple && `${ERA.collect.emoji}${iv.apple}`, iv.fish && `🐟${iv.fish}`, iv.bigfish && `🐠${iv.bigfish}`, iv.mush && `🍄${iv.mush}`, iv.egg && `🥚${iv.egg}`, iv.berry && `🫐${iv.berry}`, iv.snack && `${ERA.snackEmoji}${iv.snack}`, iv.picnic && `${PICNIC[Math.min(chapter, 2)][0]}${iv.picnic}`, iv.herb && `🌿${iv.herb}`, player.snackT > 0 && ERA.snackEmoji].filter(Boolean).join(' ');
   const s = `${player.coins}|${pieces}|${clk}|${day}|${invTxt}|${iv.map}`;
   if (s !== lastHud) {
     lastHud = s; $('hCoins').textContent = `🪙 ${player.coins}`; $('hPiece').textContent = `⌚ ${pieces}/${TOTAL_PIECES}`;

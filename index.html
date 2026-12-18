@@ -105,6 +105,20 @@
   details.controls[open] summary { margin-bottom: 6px; }
   @keyframes popIn { from { transform: scale(.85) translateY(20px); opacity: 0; } to { transform: none; opacity: 1; } }
   @keyframes pulse { 0%, 100% { box-shadow: 0 4px 0 #5a3a22, 0 8px 18px rgba(0,0,0,.3); } 50% { box-shadow: 0 4px 0 #5a3a22, 0 0 26px rgba(255,214,90,.9); } }
+  #foodRow { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 12px; }
+  #food { flex: 1; height: 6px; background: rgba(0,0,0,.15); border-radius: 3px; overflow: hidden; }
+  #foodFill { height: 100%; width: 100%; background: #e0a030; }
+  #foodRow.low span { animation: rumble .4s infinite; }
+  @keyframes rumble { 0%,100% { transform: none; } 25% { transform: translateX(-1px) rotate(-8deg); } 75% { transform: translateX(1px) rotate(8deg); } }
+  #eatUI { position: fixed; left: 0; right: 0; bottom: 0; flex-direction: column; align-items: center; gap: 8px; padding: 12px 10px 16px; background: linear-gradient(transparent, rgba(30,20,12,.85) 30%); color: #fbeed2; z-index: 20; }
+  #eatUI .eattitle { font-weight: bold; font-size: 18px; text-shadow: 0 2px 3px #000; }
+  #eatUI .eatrow { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; max-width: 640px; }
+  #eatUI .eatrow button { display: flex; flex-direction: column; align-items: center; min-width: 74px; padding: 6px 8px; border-radius: 12px; border: 2px solid #6b4f3a; background: #faf0d7; color: #3a2a1a; cursor: pointer; font: inherit; }
+  #eatUI .eatrow button:disabled { opacity: .5; cursor: default; }
+  #eatUI .fe { font-size: 30px; line-height: 1.1; } #eatUI .fn { font-size: 11px; } #eatUI b { font-size: 12px; }
+  #eatUI .eathint { font-size: 13px; max-width: 420px; text-align: center; opacity: .9; }
+  #eatUI #eatClose { padding: 8px 18px; border-radius: 10px; border: none; background: #8a6a4a; color: #fff; font: inherit; cursor: pointer; }
+  body.eating #touch, body.eating #prompt, body.eating #hud { display: none !important; }
 </style>
 </head>
 <body>
@@ -113,9 +127,11 @@
 <div id="hud">
   <div class="row"><span id="hCoins">🪙 0</span><span id="hPiece">⌚ 0/5</span><span id="hClock">☀️ 09:00</span><span id="hInv" style="display:none"></span><button id="btnMap" title="Mapa (M)" style="display:none">🗺️</button><button id="btnDiary" title="Diario (J)">📓<i id="diaryDot"></i></button><button id="btnPause" title="Pausa (Esc)">⏸</button></div>
   <div id="stam"><div id="stamFill"></div></div>
+  <div id="foodRow"><span>🍗</span><div id="food"><div id="foodFill"></div></div></div>
 </div>
 <div id="diary" class="overlay" style="display:none"><div class="card diarycard"><h2>📓 Diario</h2><ol id="diaryList"></ol><button id="diaryClose">Cerrar</button></div></div>
 <div id="prompt"></div>
+<div id="eatUI" style="display:none"></div>
 <div id="saveIcon">💾 Partida guardada</div>
 <div id="fade"></div>
 <div id="toast"></div>
@@ -135,6 +151,7 @@
 <script src="chapter2.js"></script>
 <script src="zones2.js"></script>
 <script src="chapter3.js"></script>
+<script src="food.js"></script>
 <script>boot();</script>
 </body>
 </html>
