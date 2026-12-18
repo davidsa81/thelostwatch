@@ -682,7 +682,7 @@ function drawPerson(e, L, alpha = 1) {
 
   // Cesta del gnomo, a la espalda
   const basket = () => {
-    ctx.save(); ctx.translate(back ? 0 : (Math.abs(fx) > 0.6 ? -fx * 8 : 9), back ? -30 : -38);
+    ctx.save(); ctx.translate(back ? 0 : (Math.abs(fx) > 0.6 ? -fx * 11 : 0), back ? -25 : (Math.abs(fx) > 0.6 ? -30 : -33));
     rr(ctx, -9, -10, 18, 16, 4); fs(ctx, '#b07a3a', OUTL, 1.6);
     ctx.strokeStyle = 'rgba(90,50,20,.55)'; ctx.lineWidth = 1; for (let k = -5; k <= 3; k += 4) { ctx.beginPath(); ctx.moveTo(-9, k); ctx.lineTo(9, k); ctx.stroke(); }
     ell(ctx, 0, -10, 9, 3); fs(ctx, '#6fa83a', OUTL, 1.2);
@@ -698,6 +698,12 @@ function drawPerson(e, L, alpha = 1) {
     [-1, 1].forEach(sd => { ctx.beginPath(); ctx.moveTo(sd * 2.5, -34); ctx.lineTo(sd * 10, -32); ctx.lineTo(sd * 10.5, -15); ctx.lineTo(sd * 3.5, -14); ctx.closePath(); fs(ctx, L.gnomeVest, OUTL, 1.1); });
     [-29, -24, -19].forEach(y => { circ(ctx, -4.2, y, 1); ctx.fillStyle = '#5a3a1a'; ctx.fill(); });
     ctx.fillStyle = '#5a3a1a'; ctx.fillRect(-11, -17, 22, 2.6);
+  }
+  if (L.gnome && !back) {
+    // correas de la cesta sobre los hombros
+    ctx.strokeStyle = '#8a5a2a'; ctx.lineWidth = 2.2;
+    if (Math.abs(fx) > 0.6) { ctx.beginPath(); ctx.moveTo(-fx * 6, -34); ctx.lineTo(fx * 3, -18); ctx.stroke(); }
+    else [-1, 1].forEach(sd => { ctx.beginPath(); ctx.moveTo(sd * 8, -35); ctx.quadraticCurveTo(sd * 9.5, -27, sd * 8.5, -20); ctx.stroke(); });
   }
   if (!back) {
     if (L.hoodie) { rr(ctx, -6, -23, 12, 6, 3); ctx.fillStyle = shade(L.top, -0.15); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(-3, -33); ctx.lineTo(-3, -27); ctx.moveTo(3, -33); ctx.lineTo(3, -27); ctx.stroke(); }
