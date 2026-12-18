@@ -308,3 +308,20 @@ addEventListener('keydown', e => {
   if ((k === 'escape' || k === 'p') && eat.phase === 'idle') closeEat();
   e.stopImmediatePropagation();
 }, true);
+
+// ---------- MENÚ DEL MARCADOR ----------
+// El marcador solo enseña energía y hambre; monedas, piezas, hora, mochila y botones van en un menú emergente.
+function toggleHudMenu(show) {
+  const m = $('hudMenu'), on = show ?? m.style.display === 'none';
+  m.style.display = on ? 'block' : 'none';
+  $('menuIco').textContent = on ? '✕' : '☰';
+}
+$('btnMenu').addEventListener('click', () => toggleHudMenu());
+['btnMap', 'btnDiary', 'btnPause'].forEach(id => $(id).addEventListener('click', () => toggleHudMenu(false)));
+addEventListener('keydown', e => { if (e.key === 'Tab' && (state === 'play' || $('hudMenu').style.display !== 'none')) { e.preventDefault(); toggleHudMenu(); } });
+const _updateHud2 = updateHud;
+updateHud = function () {
+  _updateHud2();
+  $('menuDot').classList.toggle('on', $('diaryDot').classList.contains('on'));
+  if (state === 'intro' && $('hudMenu').style.display !== 'none') toggleHudMenu(false);
+};

@@ -9,13 +9,18 @@
   html, body { margin: 0; height: 100%; overflow: hidden; background: #2b2118; font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif; color: #3a2a1a; touch-action: none; user-select: none; -webkit-user-select: none; }
   #game { display: block; width: 100vw; height: 100vh; }
 
-  #hud { position: fixed; top: 10px; left: 10px; max-width: min(420px, 60vw); background: rgba(250, 240, 215, .92); border: 2px solid #6b4f3a; border-radius: 10px; padding: 8px 12px; box-shadow: 0 3px 10px rgba(0,0,0,.35); pointer-events: none; }
-  #hud .row { display: flex; gap: 14px; font-size: 16px; font-weight: bold; flex-wrap: wrap; }
-  #hud .row { align-items: center; }
-  #btnPause { pointer-events: auto; font-size: 16px; background: #6b4f3a; color: #fff; border: none; border-radius: 8px; padding: 3px 9px; cursor: pointer; }
+  #hud { position: fixed; top: 8px; left: 8px; display: flex; align-items: center; gap: 8px; background: rgba(250, 240, 215, .88); border: 2px solid #6b4f3a; border-radius: 10px; padding: 4px 8px 4px 4px; box-shadow: 0 2px 6px rgba(0,0,0,.3); pointer-events: none; }
+  #hud .bars { display: flex; flex-direction: column; gap: 4px; width: 104px; }
+  #hud .bar { display: flex; align-items: center; gap: 4px; font-size: 11px; line-height: 1; }
+  #btnMenu { pointer-events: auto; position: relative; width: 32px; height: 32px; font-size: 18px; line-height: 1; background: #6b4f3a; color: #fff; border: none; border-radius: 8px; cursor: pointer; padding: 0; }
+  #menuDot { position: absolute; top: -3px; right: -3px; width: 9px; height: 9px; border-radius: 50%; background: #e03a2a; display: none; }
+  #menuDot.on { display: block; }
+  #hudMenu { position: fixed; top: 52px; left: 8px; min-width: 200px; max-width: min(320px, 86vw); background: rgba(250, 240, 215, .96); border: 2px solid #6b4f3a; border-radius: 10px; padding: 8px 10px; box-shadow: 0 4px 14px rgba(0,0,0,.4); z-index: 15; animation: popIn .15s ease-out; }
+  #hudMenu .mrow { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 15px; font-weight: bold; margin-bottom: 6px; }
+  #hudMenu .mbtns { display: flex; flex-wrap: wrap; gap: 6px; }
+  #hudMenu .mbtns button { position: relative; font-size: 14px !important; background: #6b4f3a; color: #fff; border: none; border-radius: 8px; padding: 6px 10px; cursor: pointer; }
   #saveIcon { position: fixed; right: 14px; top: 14px; background: rgba(40,28,18,.8); color: #fbeed2; padding: 5px 10px; border-radius: 8px; font-size: 13px; opacity: 0; transition: opacity .4s; pointer-events: none; }
   #saveIcon.on { opacity: 1; }
-  #btnMap { pointer-events: auto; font-size: 16px; background: #6b4f3a; color: #fff; border: none; border-radius: 8px; padding: 3px 9px; cursor: pointer; }
   .shoplist { text-align: left; max-width: 420px; margin: 8px auto; }
   .shoprow { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; margin: 6px 0; background: rgba(255,255,255,.45); border-radius: 10px; }
   .shoprow small { display: block; color: #7a5a3a; font-size: 12px; margin-top: 2px; }
@@ -40,7 +45,6 @@
   .settings { margin: 10px auto 16px; max-width: 320px; text-align: left; }
   .settings label { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0; font-weight: bold; }
   .settings input[type=range] { flex: 1; accent-color: #6b4f3a; height: 24px; }
-  #btnDiary { pointer-events: auto; position: relative; font-size: 18px; background: #6b4f3a; border: none; border-radius: 8px; padding: 2px 8px; cursor: pointer; }
   #diaryDot { position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; border-radius: 50%; background: #e03a2a; display: none; }
   #diaryDot.on { display: block; }
   .diarycard { text-align: left; }
@@ -48,7 +52,7 @@
   #diaryList { padding-left: 22px; margin: 6px 0 12px; }
   #diaryList li { margin: 8px 0; line-height: 1.4; font-style: italic; }
   .diarycard button { display: block; margin: 0 auto; }
-  #stam { margin-top: 6px; height: 6px; background: rgba(0,0,0,.15); border-radius: 3px; overflow: hidden; }
+  #stam { flex: 1; height: 7px; background: rgba(0,0,0,.15); border-radius: 3px; overflow: hidden; }
   #stamFill { height: 100%; width: 100%; background: #6aa84f; transition: background .2s; }
 
   #prompt { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: rgba(40, 28, 18, .85); color: #fbeed2; padding: 8px 16px; border-radius: 20px; font-size: 15px; display: none; pointer-events: none; white-space: nowrap; }
@@ -105,8 +109,7 @@
   details.controls[open] summary { margin-bottom: 6px; }
   @keyframes popIn { from { transform: scale(.85) translateY(20px); opacity: 0; } to { transform: none; opacity: 1; } }
   @keyframes pulse { 0%, 100% { box-shadow: 0 4px 0 #5a3a22, 0 8px 18px rgba(0,0,0,.3); } 50% { box-shadow: 0 4px 0 #5a3a22, 0 0 26px rgba(255,214,90,.9); } }
-  #foodRow { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 12px; }
-  #food { flex: 1; height: 6px; background: rgba(0,0,0,.15); border-radius: 3px; overflow: hidden; }
+  #food { flex: 1; height: 7px; background: rgba(0,0,0,.15); border-radius: 3px; overflow: hidden; }
   #foodFill { height: 100%; width: 100%; background: #e0a030; }
   #foodRow.low span { animation: rumble .4s infinite; }
   @keyframes rumble { 0%,100% { transform: none; } 25% { transform: translateX(-1px) rotate(-8deg); } 75% { transform: translateX(1px) rotate(8deg); } }
@@ -118,16 +121,23 @@
   #eatUI .fe { font-size: 30px; line-height: 1.1; } #eatUI .fn { font-size: 11px; } #eatUI b { font-size: 12px; }
   #eatUI .eathint { font-size: 13px; max-width: 420px; text-align: center; opacity: .9; }
   #eatUI #eatClose { padding: 8px 18px; border-radius: 10px; border: none; background: #8a6a4a; color: #fff; font: inherit; cursor: pointer; }
-  body.eating #touch, body.eating #prompt, body.eating #hud { display: none !important; }
+  body.eating #touch, body.eating #prompt, body.eating #hud, body.eating #hudMenu { display: none !important; }
 </style>
 </head>
 <body>
 <canvas id="game"></canvas>
 
 <div id="hud">
-  <div class="row"><span id="hCoins">🪙 0</span><span id="hPiece">⌚ 0/5</span><span id="hClock">☀️ 09:00</span><span id="hInv" style="display:none"></span><button id="btnMap" title="Mapa (M)" style="display:none">🗺️</button><button id="btnDiary" title="Diario (J)">📓<i id="diaryDot"></i></button><button id="btnPause" title="Pausa (Esc)">⏸</button></div>
-  <div id="stam"><div id="stamFill"></div></div>
-  <div id="foodRow"><span>🍗</span><div id="food"><div id="foodFill"></div></div></div>
+  <button id="btnMenu" title="Menú (Tab)"><span id="menuIco">☰</span><i id="menuDot"></i></button>
+  <div class="bars">
+    <div class="bar"><span>⚡</span><div id="stam"><div id="stamFill"></div></div></div>
+    <div class="bar" id="foodRow"><span>🍗</span><div id="food"><div id="foodFill"></div></div></div>
+  </div>
+</div>
+<div id="hudMenu" style="display:none">
+  <div class="mrow"><span id="hCoins">🪙 0</span><span id="hPiece">⌚ 0/5</span><span id="hClock">☀️ 09:00</span></div>
+  <div class="mrow" id="hInvRow"><span id="hInv" style="display:none"></span></div>
+  <div class="mbtns"><button id="btnMap" title="Mapa (M)" style="display:none">🗺️ Mapa</button><button id="btnDiary" title="Diario (J)">📓 Diario<i id="diaryDot"></i></button><button id="btnPause" title="Pausa (Esc)">⏸ Pausa</button></div>
 </div>
 <div id="diary" class="overlay" style="display:none"><div class="card diarycard"><h2>📓 Diario</h2><ol id="diaryList"></ol><button id="diaryClose">Cerrar</button></div></div>
 <div id="prompt"></div>

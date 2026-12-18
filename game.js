@@ -1191,7 +1191,7 @@ function showStick(x, y) {
 addEventListener('touchstart', e => {
   if (state !== 'play') return;
   for (const t of e.changedTouches) {
-    if (t.target.closest && t.target.closest('button, .card, #hud')) continue;
+    if (t.target.closest && t.target.closest('button, .card, #hud, #hudMenu')) continue;
     // cualquier parte libre de la pantalla sirve, salvo la esquina de los botones
     const inButtons = t.clientX > innerWidth - 190 && t.clientY > innerHeight - 170;
     if (stick.id === null && !inButtons) { stick.id = t.identifier; stick.ox = t.clientX; stick.oy = t.clientY; stick.x = stick.y = 0; showStick(t.clientX, t.clientY); }
