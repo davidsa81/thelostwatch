@@ -29,18 +29,53 @@ update = function (dt) {
 const _leaveRoomDoors = leaveRoom;
 leaveRoom = function () { doorState.cool = 1.2; _leaveRoomDoors(); };
 
-// ---------- FONDO AL ENTRAR ----------
-// Al entrar se guarda una foto del pueblo tal como estaba; dentro se ve detrás, oscurecida y desenfocada.
-const backdrop = document.createElement('canvas'), backdropCtx = backdrop.getContext('2d');
-let backdropOk = false;
-function snapBackdrop() {
-  try {
-    backdrop.width = Math.max(1, Math.round(cv.width / 2)); backdrop.height = Math.max(1, Math.round(cv.height / 2));
-    const g = backdropCtx; g.setTransform(1, 0, 0, 1, 0, 0); g.filter = 'blur(3px)';
-    g.drawImage(cv, 0, 0, backdrop.width, backdrop.height); g.filter = 'none';
-    backdropOk = true;
-  } catch (e) { backdropOk = false; }
+// ---------- LA HABITACIÓN EN SU SITIO ----------
+// La habitación se dibuja encima de su casa, en el pueblo de verdad y con la misma cámara:
+// al entrar o salir no cambia el plano. Los alrededores se ven difuminados y más oscuros.
+const blurCv = document.createElement('canvas'), blurCtx = blurCv.getContext('2d');
+let roomCam = null;
+// desplazamiento habitación → pueblo: la entrada de la habitación cae justo en la puerta de la casa
+function roomOffset() {
+  const def = ROOMS[room.id], d = doorPos(def.house), sp = R(...def.spawn);
+  return { x: d.x - sp.x, y: d.y - 22 - sp.y };
 }
+function townCam(px, py) {
+  let camX = px - vw / 2, camY = py - 30 - vh / 2;
+  camX = vw >= WW ? (WW - vw) / 2 : clamp(camX, 0, WW - vw);
+  camY = vh >= WH ? (WH - vh) / 2 : clamp(camY, 0, WH - vh);
+  return { x: camX, y: camY };
+}
+function drawRoomBackdrop() {
+  roomCam = null;
+  if (!room || !ROOMS[room.id] || !townMap) { ctx.fillStyle = '#1d1510'; ctx.fillRect(0, 0, cv.width, cv.height); return; }
+  const off = roomOffset();
+  const keep = { scene, map, x: player.x, y: player.y, hidden: player.hidden, inField: player.inField, shake: camShake };
+  const savedBubbles = bubbles.splice(0), savedParts = parts.splice(0);
+  try {
+    scene = 'town'; map = townMap; camShake = 0;
+    player.x = keep.x + off.x; player.y = keep.y + off.y; player.hidden = true; player.inField = false;
+    render();                                   // el pueblo, tal cual está ahora
+    const c = townCam(player.x, player.y);
+    roomCam = { x: c.x - off.x, y: c.y - off.y };
+  } finally {
+    scene = keep.scene; map = keep.map; player.x = keep.x; player.y = keep.y; player.hidden = keep.hidden; player.inField = keep.inField; camShake = keep.shake;
+    bubbles.push(...savedBubbles); parts.push(...savedParts);
+  }
+  // difuminado barato: se reduce y se vuelve a ampliar
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const bw = Math.max(1, Math.round(cv.width / 5)), bh = Math.max(1, Math.round(cv.height / 5));
+  if (blurCv.width !== bw || blurCv.height !== bh) { blurCv.width = bw; blurCv.height = bh; }
+  blurCtx.imageSmoothingEnabled = true; blurCtx.imageSmoothingQuality = 'high';
+  blurCtx.filter = 'blur(1.6px)'; blurCtx.drawImage(cv, 0, 0, bw, bh); blurCtx.filter = 'none';
+  ctx.imageSmoothingEnabled = true; ctx.drawImage(blurCv, 0, 0, cv.width, cv.height);
+  const night = hour >= 20 || hour < 6;
+  ctx.fillStyle = night ? 'rgba(8,8,24,.55)' : 'rgba(20,14,10,.42)'; ctx.fillRect(0, 0, cv.width, cv.height);
+}
+// sin fundido a negro al entrar y salir: el plano no cambia
+let noFade = false;
+const _fadeSwapDoors = fadeSwap;
+fadeSwap = function (fn) { if (noFade) { fn(); return; } _fadeSwapDoors(fn); };
+
 // ---------- ANIMACIÓN DE LA PUERTA ----------
 // Al entrar: la puerta se abre hacia dentro, el gnomo cruza y se funde. Al salir: aparece en la puerta abierta y se cierra detrás.
 const doorAnim = { house: -1, o: 0, target: 0, wait: 0 };
@@ -49,7 +84,6 @@ const _enterRoomDoors = enterRoom;
 enterRoom = function (id) {
   const def = ROOMS[id];
   if (scene !== 'town' || state !== 'play' || !inHours(ERA.hours[def.hoursKey])) { _enterRoomDoors(id); return; }
-  snapBackdrop();
   const d = doorPos(def.house);
   doorway = { id, t: 0, x: d.x, y: d.y };
   Object.assign(doorAnim, { house: def.house, o: 0, target: 1, wait: 0 });
@@ -60,9 +94,9 @@ const _leaveRoomAnim = leaveRoom;
 leaveRoom = function () {
   if (state !== 'play') return;
   const h = room && ROOMS[room.id] ? ROOMS[room.id].house : -1;
-  _leaveRoomAnim();
-  // fadeSwap pone al gnomo fuera a mitad del fundido: la puerta ya está abierta y se cierra al poco
-  setTimeout(() => Object.assign(doorAnim, { house: h, o: 1, target: 0, wait: 0.45 }), 380);
+  noFade = true; try { _leaveRoomAnim(); } finally { noFade = false; }
+  // sale por la puerta abierta, que se cierra detrás al poco
+  Object.assign(doorAnim, { house: h, o: 1, target: 0, wait: 0.45 });
 };
 const _tickDoors = tickAnims;
 tickAnims = function (dt) {
@@ -82,8 +116,8 @@ tickAnims = function (dt) {
     }
     if (doorway.t > 0.75) {
       const id = doorway.id; doorway = null; state = 'play';
-      _enterRoomDoors(id);
-      setTimeout(() => { doorAnim.o = 0; doorAnim.target = 0; }, 400);
+      noFade = true; try { _enterRoomDoors(id); } finally { noFade = false; }
+      doorAnim.o = 0; doorAnim.target = 0;
     }
   }
 };
@@ -116,15 +150,3 @@ drawHouseDyn = function (h, i) {
   ctx.save(); ctx.globalAlpha = 0.35 * o; ctx.beginPath(); ctx.moveTo(dx + 2, dy + 34); ctx.lineTo(dx + 22, dy + 34); ctx.lineTo(dx + 32, dy + 54); ctx.lineTo(dx - 8, dy + 54); ctx.closePath();
   ctx.fillStyle = '#ffd890'; ctx.fill(); ctx.restore();
 };
-function drawRoomBackdrop() {
-  ctx.fillStyle = '#1d1510'; ctx.fillRect(0, 0, cv.width, cv.height);
-  if (!backdropOk) return;
-  ctx.drawImage(backdrop, 0, 0, cv.width, cv.height);
-  // más oscuro y algo azulado de noche
-  const night = hour >= 20 || hour < 6;
-  ctx.fillStyle = night ? 'rgba(8,8,24,.72)' : 'rgba(20,14,10,.58)'; ctx.fillRect(0, 0, cv.width, cv.height);
-  // viñeta: los bordes aún más oscuros, la habitación destaca en el centro
-  const v = ctx.createRadialGradient(cv.width / 2, cv.height / 2, Math.min(cv.width, cv.height) * 0.3, cv.width / 2, cv.height / 2, Math.max(cv.width, cv.height) * 0.75);
-  v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.55)');
-  ctx.fillStyle = v; ctx.fillRect(0, 0, cv.width, cv.height);
-}

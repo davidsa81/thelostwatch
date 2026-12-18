@@ -1781,11 +1781,12 @@ const ROOM_STYLE = {
 function renderRoom() {
   const S = ROOM_STYLE[room.id];
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  drawRoomBackdrop();   // el pueblo de fondo, oscurecido (doors.js)
+  drawRoomBackdrop();   // el pueblo alrededor, difuminado (doors.js)
   const rw = room.grid[0].length * TILE, rh = room.grid.length * TILE, rx = room.ox * TILE, ry = room.oy * TILE;
   let camX = player.x - vw / 2, camY = player.y - 30 - vh / 2;
   camX = vw >= rw + 40 ? rx + rw / 2 - vw / 2 : clamp(camX, rx - 20, rx + rw + 20 - vw);
   camY = vh >= rh + 120 ? ry + rh / 2 - vh / 2 - 30 : clamp(camY, ry - 100, ry + rh + 20 - vh);
+  if (roomCam) { camX = roomCam.x; camY = roomCam.y; }   // misma cámara que el pueblo (doors.js)
   if (camShake > 0) { camX += (Math.random() - .5) * 10 * camShake; camY += (Math.random() - .5) * 10 * camShake; }
   ctx.setTransform(dpr * zoom, 0, 0, dpr * zoom, -camX * dpr * zoom, -camY * dpr * zoom);
   if (S.checker) {
