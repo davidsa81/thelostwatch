@@ -610,7 +610,8 @@ function buildArt() {
    PERSONAJES (vectoriales y animados)
    ========================================================= */
 const LOOKS = {
-  modern: { skin: '#f2c7a0', hair: '#5a3420', top: '#22c4e6', acc: '#ff5fa8', pants: '#2f4f8f', shoes: '#ff5fa8', phones: true, hoodie: true },
+  // el protagonista: un gnomo con gorro puntiagudo, barba blanca y cesta a la espalda
+  modern: { skin: '#f4b99a', hair: '#f4f1ea', top: '#c9e0a8', acc: '#e8f0d8', pants: '#5f8a3a', shoes: '#6a4426', gnome: true, gnomeVest: '#6fa83a', hat: 'gnome', hatCol: '#7cb83e' },
   disguised: { skin: '#f2c7a0', hair: '#5a3420', top: '#7a5a40', acc: '#efe6d0', pants: '#4a3b2c', shoes: '#ff5fa8', hat: 'cap', hatCol: '#5a4632', vest: true },
   guard: { skin: '#e8b98f', hair: '#3a2a1a', top: '#2f4677', acc: '#d8b23a', pants: '#1f2c4d', shoes: '#1a1a1a', hat: 'helmet', hatCol: '#22305a', uniform: true, mustache: true },
   clockmaker: { skin: '#ebbe98', hair: '#e8e8e8', top: '#5e4b70', acc: '#efe6d0', pants: '#3a3a4a', shoes: '#3a2a1a', apron: true, glasses: true, bald: true },
@@ -679,8 +680,25 @@ function drawPerson(e, L, alpha = 1) {
   };
   if (back) { arm(-1); arm(1); }
 
+  // Cesta del gnomo, a la espalda
+  const basket = () => {
+    ctx.save(); ctx.translate(back ? 0 : (Math.abs(fx) > 0.6 ? -fx * 8 : 9), back ? -30 : -38);
+    rr(ctx, -9, -10, 18, 16, 4); fs(ctx, '#b07a3a', OUTL, 1.6);
+    ctx.strokeStyle = 'rgba(90,50,20,.55)'; ctx.lineWidth = 1; for (let k = -5; k <= 3; k += 4) { ctx.beginPath(); ctx.moveTo(-9, k); ctx.lineTo(9, k); ctx.stroke(); }
+    ell(ctx, 0, -10, 9, 3); fs(ctx, '#6fa83a', OUTL, 1.2);
+    circ(ctx, 2, -14, 5); fs(ctx, '#e0403a', OUTL, 1.4); circ(ctx, 0.5, -15.5, 1.4); ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.fill();
+    ctx.strokeStyle = '#5a3a1a'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(2, -19); ctx.lineTo(2.5, -21.5); ctx.stroke(); ell(ctx, 4.5, -21, 2.2, 1.1, -0.4); ctx.fillStyle = '#4f9a3a'; ctx.fill();
+    ctx.restore();
+  };
+  if (L.gnome && !back) basket();
   // Cuerpo
   rr(ctx, -11, -35, 22, 22, 9); fs(ctx, L.top);
+  if (L.gnome && back) basket();
+  if (L.gnomeVest && !back) {
+    [-1, 1].forEach(sd => { ctx.beginPath(); ctx.moveTo(sd * 2.5, -34); ctx.lineTo(sd * 10, -32); ctx.lineTo(sd * 10.5, -15); ctx.lineTo(sd * 3.5, -14); ctx.closePath(); fs(ctx, L.gnomeVest, OUTL, 1.1); });
+    [-29, -24, -19].forEach(y => { circ(ctx, -4.2, y, 1); ctx.fillStyle = '#5a3a1a'; ctx.fill(); });
+    ctx.fillStyle = '#5a3a1a'; ctx.fillRect(-11, -17, 22, 2.6);
+  }
   if (!back) {
     if (L.hoodie) { rr(ctx, -6, -23, 12, 6, 3); ctx.fillStyle = shade(L.top, -0.15); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(-3, -33); ctx.lineTo(-3, -27); ctx.moveTo(3, -33); ctx.lineTo(3, -27); ctx.stroke(); }
     if (L.vest) { rr(ctx, -4, -35, 8, 21, 2); ctx.fillStyle = L.acc; ctx.fill(); [-30, -25, -20].forEach(y => { circ(ctx, 0, y, 0.9); ctx.fillStyle = '#3a2a1a'; ctx.fill(); }); }
@@ -704,6 +722,7 @@ function drawPerson(e, L, alpha = 1) {
   if (L.bun) { circ(ctx, 0, hy - 15, 5.5); fs(ctx, L.hair); }
   if (L.pony) { ell(ctx, -fx * 9, hy + 6, 4.5, 9, -fx * 0.3); fs(ctx, L.hair); }
   if (L.quiff) { ell(ctx, fx * 4, hy - 13, 10, 5.5, -0.2); fs(ctx, L.hair); }
+  if (L.gnome) [-1, 1].forEach(sd => { if (back || Math.abs(fx) < 0.6 || sd === -Math.sign(fx)) { ell(ctx, sd * 12.5 + fx * 2, hy + 1, 3.2, 4.6, sd * 0.4); fs(ctx, L.skin, OUTL, 1.2); ell(ctx, sd * 12.5 + fx * 2, hy + 1.5, 1.4, 2.6, sd * 0.4); ctx.fillStyle = 'rgba(220,110,100,.5)'; ctx.fill(); } });
   if (!back) {
     circ(ctx, fx * 2, hy + 1.6, 12); ctx.fillStyle = L.skin; ctx.fill();
     if (L.bald) { ell(ctx, -11, hy + 1, 3.5, 6); fs(ctx, L.hair, null); ell(ctx, 11, hy + 1, 3.5, 6); fs(ctx, L.hair, null); }
@@ -714,12 +733,31 @@ function drawPerson(e, L, alpha = 1) {
       if (!blink) { circ(ctx, ex + 0.7, ey - 1, 0.8); ctx.fillStyle = '#fff'; ctx.fill(); }
       ell(ctx, fx * 4 + s * 7.5, hy + 6, 2.6, 1.6); ctx.fillStyle = 'rgba(255,110,110,.33)'; ctx.fill();
     });
+    if (L.gnome) {
+      // barba blanca y esponjosa (se mueve un poco al hablar)
+      const bw = talking ? Math.sin(time * 16) * 0.8 : 0, bx = fx * 3;
+      ctx.beginPath(); ctx.moveTo(bx - 10.5, hy + 2); ctx.quadraticCurveTo(bx - 12, hy + 15, bx - 4, hy + 20 + bw); ctx.quadraticCurveTo(bx, hy + 24 + bw, bx + 4, hy + 20 + bw); ctx.quadraticCurveTo(bx + 12, hy + 15, bx + 10.5, hy + 2);
+      ctx.quadraticCurveTo(bx, hy + 8, bx - 10.5, hy + 2); ctx.closePath(); fs(ctx, L.hair, OUTL, 1.3);
+      ctx.strokeStyle = 'rgba(160,150,140,.45)'; ctx.lineWidth = 0.9; [[-5, 8, -4, 16], [0, 10, 0, 19], [5, 8, 4, 16]].forEach(([a, b, c2, d]) => { ctx.beginPath(); ctx.moveTo(bx + a, hy + b); ctx.quadraticCurveTo(bx + a * 1.3, hy + (b + d) / 2, bx + c2, hy + d); ctx.stroke(); });
+      [-1, 1].forEach(sd => { ell(ctx, bx + sd * 3.4, hy + 6.5, 4.2, 2.2, sd * 0.3); fs(ctx, L.hair, OUTL, 1); });
+      [-1, 1].forEach(sd => { ell(ctx, fx * 4 + sd * 4.6, hy - 3.2, 3.4, 1.6, -sd * 0.2); fs(ctx, L.hair, OUTL, 0.8); ell(ctx, fx * 4 + sd * 7.6, hy + 3.6, 2.8, 1.8); ctx.fillStyle = 'rgba(240,90,90,.4)'; ctx.fill(); });
+      ell(ctx, fx * 5, hy + 4.2, 3.4, 3); fs(ctx, '#f0907a', OUTL, 1.1); circ(ctx, fx * 5 - 1, hy + 3.2, 0.9); ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fill();
+    }
     if (L.glasses) { ctx.strokeStyle = '#3a3a3a'; ctx.lineWidth = 1.1; [-1, 1].forEach(s => { circ(ctx, fx * 4 + s * 4.4, hy + 1, 3.6); ctx.stroke(); }); }
     if (L.mustache) { [-1, 1].forEach(s => { ell(ctx, fx * 4 + s * 2.6, hy + 5.6, 3, 1.5, s * 0.25); ctx.fillStyle = L.hair; ctx.fill(); }); }
-    if (talking) { ell(ctx, fx * 4, hy + 8, 2.2, 0.8 + Math.abs(Math.sin(time * 16)) * 2); ctx.fillStyle = '#7a2a2a'; ctx.fill(); }
-    else if (!L.mustache) { ctx.beginPath(); ctx.arc(fx * 4, hy + 6, 2.6, 0.25, Math.PI - 0.25); ctx.strokeStyle = '#5a2a1a'; ctx.lineWidth = 1.2; ctx.stroke(); }
+    if (talking && !L.gnome) { ell(ctx, fx * 4, hy + 8, 2.2, 0.8 + Math.abs(Math.sin(time * 16)) * 2); ctx.fillStyle = '#7a2a2a'; ctx.fill(); }
+    else if (!L.mustache && !L.gnome) { ctx.beginPath(); ctx.arc(fx * 4, hy + 6, 2.6, 0.25, Math.PI - 0.25); ctx.strokeStyle = '#5a2a1a'; ctx.lineWidth = 1.2; ctx.stroke(); }
   }
-  if (L.hat === 'cap') {
+  if (L.gnome && back) [-1, 1].forEach(sd => { ell(ctx, sd * 9, hy + 9, 4, 6, sd * 0.3); fs(ctx, L.hair, OUTL, 1); });
+  if (L.hat === 'gnome') {
+    // gorro puntiagudo que cae hacia atrás y se balancea al andar
+    const side = Math.abs(fx) > 0.6, tip = (side ? -fx * 13 : 12) + Math.sin(ph) * 2 * w + Math.sin(time * 2.2) * 0.8;
+    ctx.beginPath(); ctx.moveTo(-13.5, hy - 7); ctx.quadraticCurveTo(-11, hy - 24, tip * 0.25, hy - 33);
+    ctx.quadraticCurveTo(tip * 0.8, hy - 34, tip, hy - 24); ctx.quadraticCurveTo(tip * 0.7, hy - 22, 10, hy - 17);
+    ctx.quadraticCurveTo(13, hy - 12, 13.5, hy - 7); ctx.closePath(); fs(ctx, L.hatCol, OUTL, 1.7);
+    ell(ctx, -5, hy - 20, 2.6, 6, 0.25); ctx.fillStyle = 'rgba(255,255,255,.2)'; ctx.fill();
+    ell(ctx, 0, hy - 7, 14.5, 4.2); fs(ctx, shade(L.hatCol, -0.22), OUTL, 1.4);
+  } else if (L.hat === 'cap') {
     ell(ctx, 0, hy - 8, 14, 7.5); fs(ctx, L.hatCol);
     if (!back) { ell(ctx, fx * 6, hy - 4 + Math.max(0, fy) * 2, 9, 3.4); fs(ctx, shade(L.hatCol, -0.2)); }
   } else if (L.hat === 'helmet') {
@@ -1962,7 +2000,17 @@ function drawCabinet(c) {
   ctx.restore();
 }
 const HIDE_DRAW = { sack: drawSack, cabinet: drawCabinet };
-const playerLook = () => LOOKS[player.disguised ? (player.inv.suit ? 'suit' : 'disguised') : 'modern'];
+// Disfrazado sigue siendo un gnomo: cambia la ropa, pero no la barba, la nariz ni las orejas
+const _gnomeLooks = {};
+const playerLook = () => {
+  if (!player.disguised) return LOOKS.modern;
+  const k = player.inv.suit ? 'suit' : 'disguised', base = LOOKS[k];
+  const c = _gnomeLooks[k];
+  if (c && c.base === base) return c.look;
+  const look = { ...base, gnome: true, skin: LOOKS.modern.skin, hair: LOOKS.modern.hair, shoes: LOOKS.modern.shoes, hat: base.hat || 'gnome', hatCol: base.hat ? base.hatCol : shade(base.top, -0.1) };
+  _gnomeLooks[k] = { base, look };
+  return look;
+};
 function peekEyes(x, y, sc = 1) {
   const blink = Math.sin(time * 3) > 0.95;
   [-5, 5].forEach(ex => { ell(ctx, x + ex * sc, y, 3.2 * sc, blink ? 0.6 : 3.4 * sc); fs(ctx, '#fff', OUTL, 1.2); if (!blink) { circ(ctx, x + ex * sc + Math.sin(time) * 1.2, y + 0.5, 1.5 * sc); ctx.fillStyle = '#222'; ctx.fill(); } });
