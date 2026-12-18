@@ -131,6 +131,24 @@
   #clueMore { font-size: 13px; opacity: .7; margin-top: 6px; }
   .cluecard .cluekeys { font-size: 12px; opacity: .55; margin-top: 4px; }
   @media (max-width: 480px) { .cluecard { font-size: 18px; padding: 18px 16px 12px; } }
+  #storyUI { position: fixed; inset: 0; z-index: 25; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; padding: 14px; cursor: pointer; }
+  #storySkip { position: fixed; top: 12px; right: 12px; font-size: 14px; padding: 8px 14px; border-radius: 20px; border: none; background: rgba(30,20,12,.7); color: #fbeed2; cursor: pointer; }
+  .storybox { width: min(680px, 100%); background: rgba(250,240,215,.95); border: 3px solid #6b4f3a; border-radius: 16px; padding: 16px 20px 10px; box-shadow: 0 8px 26px rgba(0,0,0,.5); }
+  #storyText { font-family: Georgia, 'Palatino Linotype', serif; font-size: 22px; line-height: 1.45; color: #3a2a1a; margin: 0 0 8px; min-height: 3em; }
+  .storyfoot { display: flex; justify-content: space-between; align-items: center; }
+  #storyDots { color: #8a6a4a; letter-spacing: 2px; font-size: 12px; }
+  #storyNext { font-size: 17px; padding: 8px 20px; border-radius: 10px; border: none; background: #6b4f3a; color: #fff; cursor: pointer; }
+  #dlg { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); width: min(720px, calc(100% - 20px)); z-index: 24; display: flex; gap: 12px; align-items: flex-start; background: rgba(250,240,215,.97); border: 3px solid #6b4f3a; border-radius: 16px; padding: 12px 16px 10px 10px; box-shadow: 0 8px 26px rgba(0,0,0,.5); cursor: pointer; animation: popIn .15s ease-out; }
+  #dlg.me { border-color: #4f8a3a; }
+  body.eating #toast { visibility: hidden; }
+  #dlgFace { width: 92px; height: 92px; flex: 0 0 92px; border-radius: 12px; background: radial-gradient(circle at 50% 40%, #fff6dc, #e8d4a8); border: 2px solid #c9a87a; }
+  .dlgbody { flex: 1; min-width: 0; }
+  #dlgName { font-weight: bold; font-size: 15px; color: #8a4a2a; margin-bottom: 4px; }
+  #dlg.me #dlgName { color: #3f7a2a; }
+  #dlgText { font-size: 21px; line-height: 1.4; color: #2a1d14; min-height: 2.8em; }
+  .dlghint { font-size: 12px; text-align: right; opacity: .55; margin-top: 2px; }
+  body.touch #dlg { bottom: 10px; }
+  @media (max-width: 480px) { #storyText { font-size: 19px; } #dlgText { font-size: 18px; } #dlgFace { width: 70px; height: 70px; flex-basis: 70px; } }
 </style>
 </head>
 <body>
@@ -154,6 +172,8 @@
 <div id="saveIcon">💾 Partida guardada</div>
 <div id="fade"></div>
 <div id="toast"></div>
+<div id="storyUI" style="display:none"><button id="storySkip">Saltar historia ⏭</button><div class="storybox"><p id="storyText"></p><div class="storyfoot"><span id="storyDots"></span><button id="storyNext">▸▸</button></div></div></div>
+<div id="dlg" style="display:none"><canvas id="dlgFace"></canvas><div class="dlgbody"><div id="dlgName"></div><div id="dlgText"></div><div class="dlghint">▸ toca o pulsa E</div></div></div>
 <div id="clue" class="overlay" style="display:none"><div class="card cluecard"><div id="clueText"></div><button id="clueOk">Continuar ▸</button><div id="clueMore"></div><div class="cluekeys">toca o pulsa E para continuar</div></div></div>
 
 <div id="touch">
@@ -173,6 +193,7 @@
 <script src="chapter3.js"></script>
 <script src="food.js"></script>
 <script src="sleep.js"></script>
+<script src="story.js"></script>
 <script>boot();</script>
 </body>
 </html>

@@ -2513,7 +2513,7 @@ function showIntro() {
   $('screen').classList.add('intro');
   startLogo();
   if (d) $('contGame').onclick = () => { audioInit(); sfx('note'); loadGame(); hideScreen(); state = 'play'; setDuck(1); toast('💾 Partida cargada', 1800); };
-  const start = () => { audioInit(); sfx('note'); clearSave(); if (chapter !== 0) setEra(0); initWorld(); startPlay(); };
+  const start = () => { audioInit(); sfx('note'); clearSave(); if (chapter !== 0) setEra(0); initWorld(); playStory(0, startPlay); };
   if (d) confirmBtn($('newGame'), '¿Seguro? Se borrará tu partida', start); else $('newGame').onclick = start;
 }
 
@@ -2597,9 +2597,8 @@ function travelTo(i) {
     setEra(i); initWorld(); pieces = Math.max(keep, ERA.pieceBase || 0);
     f.classList.remove('on');
     setTimeout(() => f.classList.remove('white'), 700);
-    startPlay();
-    toast(ERA.arrive || `⏳ ${ERA.name}`, 6000);
     saveGame();
+    playStory(i, () => { startPlay(); toast(ERA.arrive || `⏳ ${ERA.name}`, 3500); saveGame(); });
   }, 1600);
 }
 
