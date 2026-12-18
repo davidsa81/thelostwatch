@@ -320,8 +320,15 @@ function dialogFor(ent, text) {
   if (!ent || !text || (!dlg.open && performance.now() > dlg.until)) return false;
   if (guards.includes(ent) || ent === roomGuard || ent === watcher) return false;
   if (/GUARDIA|POLIC|AGENTE|SOCORRO/.test(text)) return false;
+  if (ent === cat || !speakerLook(ent)) return false;       // gatos y animales: siempre en bocadillo
+  if (TRIVIAL.some(r => r.test(text))) return false;          // frases sin importancia: bocadillo
   return true;
 }
+// Frases sin importancia: salen en bocadillo encima de quien habla y no paran el juego
+const TRIVIAL = [
+  /^Miau/i, /^\+\d/, /^🥚/, /^🎵/, /pez!/, /puñados de moras/, /bota vieja/, /^Mejor lo dejo/, /^¡Uf/, /Tengo hambre/,
+  /^Esto me queda/, /Ñam/, /Sorbe/, /ya no hay nada/, /está vacío/, /no queda nada/, /molino cruje/, /^¡?[^ ]{1,12}[!.?…]*$/,
+];
 function nextDialog() {
   if (dlg.open) return;
   if (!dlg.queue.length) return;
