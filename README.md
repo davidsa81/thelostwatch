@@ -34,6 +34,8 @@ Abre `index.html` en cualquier navegador. No necesita instalar nada.
 - **Hambre y comida**: la barra 🍗 baja poco a poco y, si llega a cero, te desmayas. Consigue comida
   (fruta, moras de los arbustos, pescado, setas, huevos, el mercado, las cestas...) y siéntate a comer en las
   **hogueras** que hay en cada zona. El pescado, las setas y los huevos se asan en la hoguera.
+- **Dormir**: de noche (de 20:00 a 5:00) puedes dormir en algunos sitios (un banco, el pajar, un coche viejo,
+  una tienda de campaña, un montón de paja...) y despertar a las 7:00. Dormir da hambre, y no se puede dormir con un guardia cerca.
 
 - Ciclo de día y noche con horarios para vecinos y tiendas
 - Interiores con sigilo: panadería, relojería y cafetería
