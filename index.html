@@ -108,6 +108,7 @@
   .card button.big:active { transform: translateY(2px); box-shadow: 0 2px 0 #5a3a22; }
   details.controls summary { cursor: pointer; font-weight: bold; color: #6b4f3a; }
   details.controls[open] summary { margin-bottom: 6px; }
+  @keyframes dlgIn { from { transform: translateY(16px); opacity: 0; } to { transform: none; opacity: 1; } }
   @keyframes popIn { from { transform: scale(.85) translateY(20px); opacity: 0; } to { transform: none; opacity: 1; } }
   @keyframes pulse { 0%, 100% { box-shadow: 0 4px 0 #5a3a22, 0 8px 18px rgba(0,0,0,.3); } 50% { box-shadow: 0 4px 0 #5a3a22, 0 0 26px rgba(255,214,90,.9); } }
   #food { flex: 1; height: 8px; background: rgba(0,0,0,.15); border-radius: 3px; overflow: hidden; }
@@ -138,7 +139,7 @@
   .storyfoot { display: flex; justify-content: space-between; align-items: center; }
   #storyDots { color: #8a6a4a; letter-spacing: 2px; font-size: 12px; }
   #storyNext { font-size: 17px; padding: 8px 20px; border-radius: 10px; border: none; background: #6b4f3a; color: #fff; cursor: pointer; }
-  #dlg { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); width: min(720px, calc(100% - 20px)); z-index: 24; display: flex; gap: 12px; align-items: flex-start; background: rgba(250,240,215,.97); border: 3px solid #6b4f3a; border-radius: 16px; padding: 12px 16px 10px 10px; box-shadow: 0 8px 26px rgba(0,0,0,.5); cursor: pointer; animation: popIn .15s ease-out; }
+  #dlg { position: fixed; left: 0; right: 0; margin: 0 auto; bottom: 14px; width: min(720px, calc(100% - 20px)); z-index: 24; display: flex; gap: 12px; align-items: flex-start; background: rgba(250,240,215,.97); border: 3px solid #6b4f3a; border-radius: 16px; padding: 12px 16px 10px 10px; box-shadow: 0 8px 26px rgba(0,0,0,.5); cursor: pointer; animation: dlgIn .18s ease-out; }
   #dlg.me { border-color: #4f8a3a; }
   body.eating #toast { visibility: hidden; }
   #dlgFace { width: 92px; height: 92px; flex: 0 0 92px; border-radius: 12px; background: radial-gradient(circle at 50% 40%, #fff6dc, #e8d4a8); border: 2px solid #c9a87a; }
