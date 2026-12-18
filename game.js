@@ -17,7 +17,7 @@ const OUTL = 'rgba(45,28,18,.92)';     // color del contorno
 const ERA1920 = {
   name: 'Villarreloj, 1920', chapter: 1, pieceBase: 0,
   title: 'Capítulo 1 · Villarreloj, 1920',
-  story: 'Encontraste un viejo reloj de bolsillo en el desván.<br>Le diste cuerda... y todo cambió.',
+  story: 'Eres un gnomo del bosque. Entre las raíces de tu casa<br>encontraste un viejo reloj de bolsillo. Le diste cuerda... y todo cambió.',
   style: { road: 'dirt', plaza: 'cobble', lamp: 'gas', antenna: false, basket: 'basket', collect: 'apple' },
   music: { bpm: 92, swing: false },
   spots: [{ type: 'note', at: [4.5, 14.6], fn: readNote }, { type: 'stone', at: [44.2, 25.5], fn: readStone }],
@@ -36,7 +36,7 @@ const ERA1920 = {
   job: { label: 'Entregar pan', thanks: ['¡Pan recién hecho! Gracias.', '¡Qué bien huele! Toma.', 'Justo a tiempo, gracias.'], last: 'Último pan entregado. A cobrar.',
     until: 12, expire: '🕛 Mediodía... el pan ya no está recién hecho. Hoy no hay paga extra.' },
   texts: {
-    start: 'Le di cuerda al viejo reloj del desván y todo se volvió blanco. He despertado en un bosque. El reloj se ha parado.',
+    start: 'Le di cuerda al viejo reloj que encontré entre las raíces de mi casa y todo se volvió blanco. He despertado en otro bosque, cerca de un pueblo de humanos. El reloj se ha parado.',
     night: 'Ha anochecido. Las calles se vacían, el relojero cierra... y los guardias encienden sus faroles.',
     bottle: ['🍾 Una botella con un papel dentro: <i>«Si lees esto, el reloj ya te ha elegido. No confíes en quien vive de contar las horas.» — A.V.</i>',
       'He pescado una botella con un mensaje de A.V.: «No confíes en quien vive de contar las horas». ¿El relojero? Pero la nota del bosque decía que él guarda la pieza...'],
@@ -751,11 +751,14 @@ function drawPerson(e, L, alpha = 1) {
   if (L.gnome && back) [-1, 1].forEach(sd => { ell(ctx, sd * 9, hy + 9, 4, 6, sd * 0.3); fs(ctx, L.hair, OUTL, 1); });
   if (L.hat === 'gnome') {
     // gorro puntiagudo que cae hacia atrás y se balancea al andar
-    const side = Math.abs(fx) > 0.6, tip = (side ? -fx * 13 : 12) + Math.sin(ph) * 2 * w + Math.sin(time * 2.2) * 0.8;
-    ctx.beginPath(); ctx.moveTo(-13.5, hy - 7); ctx.quadraticCurveTo(-11, hy - 24, tip * 0.25, hy - 33);
-    ctx.quadraticCurveTo(tip * 0.8, hy - 34, tip, hy - 24); ctx.quadraticCurveTo(tip * 0.7, hy - 22, 10, hy - 17);
-    ctx.quadraticCurveTo(13, hy - 12, 13.5, hy - 7); ctx.closePath(); fs(ctx, L.hatCol, OUTL, 1.7);
-    ell(ctx, -5, hy - 20, 2.6, 6, 0.25); ctx.fillStyle = 'rgba(255,255,255,.2)'; ctx.fill();
+    // cono alto que termina en punta afilada, algo doblada hacia atrás y balanceándose al andar
+    const side = Math.abs(fx) > 0.6, sway2 = Math.sin(ph) * 1.5 * w + Math.sin(time * 2.2) * 0.6;
+    const tx = (side ? -fx * 9 : 5) + sway2, ty = hy - 42;
+    ctx.beginPath(); ctx.moveTo(-13.5, hy - 7);
+    ctx.quadraticCurveTo(-9, hy - 24, tx, ty);              // lado izquierdo hasta la punta
+    ctx.quadraticCurveTo(side ? -fx * 2 : 8, hy - 22, 13.5, hy - 7);   // y baja por el otro lado
+    ctx.closePath(); fs(ctx, L.hatCol, OUTL, 1.7);
+    ctx.beginPath(); ctx.moveTo(-6, hy - 10); ctx.quadraticCurveTo(-5, hy - 22, tx * 0.6, ty + 9); ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = 2.4; ctx.stroke();
     ell(ctx, 0, hy - 7, 14.5, 4.2); fs(ctx, shade(L.hatCol, -0.22), OUTL, 1.4);
   } else if (L.hat === 'cap') {
     ell(ctx, 0, hy - 8, 14, 7.5); fs(ctx, L.hatCol);
@@ -2412,7 +2415,7 @@ function drawLogo(g, W, H) {
   [[cx - 150, 70, 22, 0.4], [cx + 165, 48, 16, -0.6], [cx - 125, 205, 14, 0.8], [cx + 190, 190, 11, -1]].forEach(([x, y, r, sp]) => {
     g.globalAlpha = 0.35; drawGear(x, y + Math.sin(time + x) * 4, r, '#c9a23a', time * sp); g.globalAlpha = 1;
   });
-  // el chico asomando por detrás del reloj, saludando
+  // el gnomo asomando por detrás del reloj, saludando
   g.save(); g.translate(cx + 124, cy + 86); g.scale(1.65, 1.65);
   logoKid.raise = 1; logoKid.dir = Math.PI / 2 + Math.sin(time * 0.8) * 0.25;
   drawPerson(logoKid, LOOKS.modern);
@@ -2451,7 +2454,7 @@ function drawLogo(g, W, H) {
   g.save(); circ(g, cx, cy, R0 - 2); g.clip();
   g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.ellipse(cx - 34, cy - 44, 42, 16, -0.6, 0, Math.PI * 2); g.fill();
   g.restore();
-  // la mano del chico agarrando el borde del reloj
+  // la mano del gnomo agarrando el borde del reloj
   circ(g, cx + R0 + 2, cy + 18, 9); fs(g, LOOKS.modern.skin, OUTL, 2.2);
   // destellos
   for (let i = 0; i < 5; i++) {

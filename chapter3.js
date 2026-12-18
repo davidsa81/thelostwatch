@@ -29,7 +29,7 @@ const ROOMS1347 = {
     backLines: ['Esta rueda no gira...', 'Hmm, un diente torcido.', 'Tic... ¿tac? ¡Nada!'],
     busy: 'Un momento, mozo, que se me escapa el engranaje.',
     greet: ['Buenas. No toquéis las cuerdas, por vuestra vida.', 'Pasad, pasad. Cuidado con las ruedas.'], greetRude: '¿Y esos ropajes de brujo? ¡Fuera de mi taller!',
-    alarm: { rude: '¡Un brujo en el campanario! ¡GUARDIA!', steal: '¡Las manos quietas! ¡GUARDIA!', behind: '¡Ahí detrás no, rapaz! ¡GUARDIA!' },
+    alarm: { rude: '¡Un brujo en el campanario! ¡GUARDIA!', steal: '¡Las manos quietas! ¡GUARDIA!', behind: '¡Ahí detrás no, duende! ¡GUARDIA!' },
     closed: ['El taller del campanario está cerrado. Dentro se oye un clonc... clonc...', 'El campanario está cerrado y a oscuras.'], closing: 'Se acabó por hoy. Fuera, que cierro.',
     diaryIn: ['tower_in', 'He entrado en el taller del campanario: ruedas de madera enormes, cuatro cuerdas con cintas de colores y un señor con lentes que no para de murmurar.'],
     interact: towerInteractables, drawBack: drawTowerBack, drawFurniture: drawTowerFurniture, update: updateTower,
@@ -234,12 +234,12 @@ function talkAlonso() {
 function alonsoGift() {
   if (flags.alonsoGift) return;
   flags.alonsoGift = true; flags.gotIron = flags.gotWax = false; emote(alonso, '!');
-  say(alonso, '¡Hierro y cera! Ahora la rueda girará... Y esto: el viajero me dejó una pieza dorada y dijo que un niño vendría a por ella. Sois vos, ¿verdad? Tomad.', 7);
+  say(alonso, '¡Hierro y cera! Ahora la rueda girará... Y esto: el viajero me dejó una pieza dorada y dijo que un gnomo de gorro verde vendría a por ella. Sois vos, ¿verdad? Tomad.', 7);
   setTimeout(() => {
     if (!room) return;
     pieces = 3; bought = true; sfx('win'); player.hop = 0.35; sparkles(player.x, player.y - 50, 12);
     for (let k = 0; k < 4; k++) bellSound(k, 0.05, k * 0.5);
-    addDiary('piece3', '¡La tercera pieza! Maese Alonso ha terminado su reloj y me la ha dado. «El viajero dijo que vendría un niño», ha dicho.');
+    addDiary('piece3', '¡La tercera pieza! Maese Alonso ha terminado su reloj y me la ha dado. «El viajero dijo que vendría un gnomo», ha dicho.');
     setTimeout(showWin, 1600);
   }, 4200);
 }
@@ -415,7 +415,7 @@ function talkBermudo(n) {
 function talkPrisoner() {
   if (!isNight()) { sfx('rustle'); say(player, 'Una reja a ras de suelo. Abajo está oscuro... y alguien ronca.', 2.6); return; }
   sfx('note'); emote(player, '!');
-  toast('🕳️ Por la reja asoma una voz:<br><i>«¿Hay alguien? Me llamo Adrián. No soy de aquí... ni de ahora. Me encerraron por llevar un reloj que hacía tic-tac sin péndulo. Si ves a un niño con un reloj de bolsillo, dile que la tercera pieza está en el campanario... y que <b>no se fíe del encapuchado</b>.»</i>', 11000);
+  toast('🕳️ Por la reja asoma una voz:<br><i>«¿Hay alguien? Me llamo Adrián. No soy de aquí... ni de ahora. Me encerraron por llevar un reloj que hacía tic-tac sin péndulo. Si ves a un gnomo con un reloj de bolsillo, dile que la tercera pieza está en el campanario... y que <b>no se fíe del encapuchado</b>.»</i>', 11000);
   addDiary('prisoner', '¡Adrián Valverde está preso en el castillo, en 1347! Dice que la tercera pieza está en el campanario y que no me fíe del encapuchado.');
   addSecret('prisoner');
 }
@@ -503,15 +503,15 @@ function talkMauro(n) {
 }
 function lookCave() {
   sfx('note'); emote(player, '!');
-  toast('🪨 Dentro de la cueva, pinturas en la roca: <b>cinco círculos dorados</b> en fila y un niño pequeño con algo redondo en la mano. Debajo, escrito con carbón: <i>«Él vendrá. — A.V.»</i>', 8500);
-  addDiary('cave', 'En la cueva del bosque hay pinturas: cinco círculos dorados y un niño con un reloj. Debajo pone: «Él vendrá. — A.V.».');
+  toast('🪨 Dentro de la cueva, pinturas en la roca: <b>cinco círculos dorados</b> en fila y una figura pequeña con gorro puntiagudo y algo redondo en la mano. Debajo, escrito con carbón: <i>«Él vendrá. — A.V.»</i>', 8500);
+  addDiary('cave', 'En la cueva del bosque hay pinturas: cinco círculos dorados y un gnomo con un reloj. Debajo pone: «Él vendrá. — A.V.».');
   addSecret('cave');
 }
 function lookShrine() {
   if (secrets.has('shrine')) { say(player, 'Una ermita pequeña con velas.', 1.8); return; }
   sfx('coin'); emote(player, '!'); player.coins += 4; flyCoins(player.x, player.y - 30, 4);
-  toast('🕯️ En la ermita hay un cuenco con <b>4 monedas</b> y una inscripción: <i>«Para el niño del reloj, cuando pase hambre. — A.V.»</i>', 7000);
-  addDiary('shrine', 'La ermita del bosque guardaba 4 monedas «para el niño del reloj», de A.V. Todo el mundo parece saber que vendría.');
+  toast('🕯️ En la ermita hay un cuenco con <b>4 monedas</b> y una inscripción: <i>«Para el gnomo del reloj, cuando pase hambre. — A.V.»</i>', 7000);
+  addDiary('shrine', 'La ermita del bosque guardaba 4 monedas «para el gnomo del reloj», de A.V. Todo el mundo parece saber que vendría.');
   addSecret('shrine');
 }
 function drawKiln(p) {

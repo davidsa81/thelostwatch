@@ -108,7 +108,7 @@ function talkPaco(n) {
   n.hop = 0.35; n.dir = angleTo(n, player);
   if (!flags.pacoMet) {
     flags.pacoMet = true;
-    say(n, '¡Hola, chaval! Gasolinera Paco: super, normal y aire gratis. ¿Te has perdido?', 4);
+    say(n, '¡Hola, amiguito! Gasolinera Paco: super, normal y aire gratis. ¿Un gnomo por aquí? ¿Te has perdido?', 4);
     addDiary('paco', 'En la gasolinera del autocine trabaja Paco, un mecánico simpático.');
     return;
   }

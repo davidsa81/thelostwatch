@@ -1,7 +1,7 @@
 'use strict';
 /* =========================================================
    THE LOST WATCH — Sitios para dormir
-   De noche, el niño puede dormir en algunos sitios (pajar, banco, coche, tienda, paja).
+   De noche, el gnomo puede dormir en algunos sitios (pajar, banco, coche, tienda, paja).
    Se pasa a la mañana siguiente con una escena en primer plano.
    Dormir da hambre, y no se puede dormir con un guardia cerca.
    ========================================================= */
@@ -144,7 +144,7 @@ function renderSleep() {
   ctx.fillStyle = mixCol('#1e3320', '#7fb35a', dawn); ctx.fillRect(0, H * 0.58, W, H);
   for (let i = 0; i < 9; i++) { circ(ctx, (i / 8) * W, H * 0.58 - 20 * k, 60 * k); ctx.fillStyle = mixCol('#16261a', '#4f8a3c', dawn); ctx.fill(); }
   ctx.fillStyle = mixCol('#1e3320', '#7fb35a', dawn); ctx.fillRect(0, H * 0.58, W, H);
-  // la cama y el niño
+  // la cama y el gnomo
   const S = Math.min(W * 0.9, H * 0.6) / 110, cx = W / 2, gy = H * 0.66;
   const up = clamp((t - 4.6) / 0.5, 0, 1);       // se incorpora al despertar
   ctx.save(); ctx.translate(cx, gy); ctx.scale(S / CH * 0.85, S / CH * 0.85);

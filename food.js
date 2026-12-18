@@ -1,7 +1,7 @@
 'use strict';
 /* =========================================================
    THE LOST WATCH — Hambre y comida
-   El niño tiene hambre. Hay que conseguir comida de distintas maneras
+   El gnomo tiene hambre. Hay que conseguir comida de distintas maneras
    (fruta, moras, pesca, setas, huevos, el mercado, las cestas...)
    y buscar un sitio para comer: las hogueras de cada zona.
    Al comer se ve una escena en primer plano.
@@ -241,7 +241,7 @@ function renderEat() {
   const fx = cx + 48 * S, glow = ctx.createRadialGradient(fx, gy, 0, fx, gy, 120 * S);
   glow.addColorStop(0, `rgba(255,170,60,${night ? 0.55 : 0.25})`); glow.addColorStop(1, 'rgba(255,170,60,0)');
   ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
-  // el niño, sentado en el tronco
+  // el gnomo, sentado en el tronco
   ctx.save(); ctx.translate(cx - 10 * S, gy); ctx.scale(S / CH, S / CH);
   rr(ctx, -34, -4, 68, 16, 8); fs(ctx, '#8a5a32', OUTL, 2); ell(ctx, 32, 4, 4, 8); fs(ctx, '#c08f55', OUTL, 1.4);
   const e = { x: 0, y: -12, dir: Math.PI / 2, step: 0, seed: 1, r: 11, hop: 0 };

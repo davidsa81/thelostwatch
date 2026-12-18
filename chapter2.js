@@ -26,7 +26,7 @@ const ROOMS1955 = {
     backLines: ['¡Marchando un batido!', 'A ver esa plancha...', 'Tralarí, tralará...'],
     busy: 'Un segundito, cielo, que se me sale la leche.',
     greet: ['¡Hola, cielo! ¿Un batido?', '¡Bienvenido a la Cafetería Luna!'], greetRude: '¿Y tú de qué circo te has escapado?',
-    alarm: { rude: '¡Un bicho raro en mi cafetería! ¡POLICÍA!', steal: '¡Eh! ¡Las manos quietas! ¡POLICÍA!', behind: '¡Detrás de la barra no, chaval! ¡POLICÍA!' },
+    alarm: { rude: '¡Un bicho raro en mi cafetería! ¡POLICÍA!', steal: '¡Eh! ¡Las manos quietas! ¡POLICÍA!', behind: '¡Detrás de la barra no, gnomo! ¡POLICÍA!' },
     closed: ['Cerrado. Huele a patatas fritas...', 'Cerrado. El neón está apagado.'], closing: '¡Cerramos! Hasta mañana, cielo.',
     diaryIn: ['diner_in', 'He entrado en la Cafetería Luna: suelo de cuadros, taburetes rojos y una gramola enorme que brilla al fondo.'],
     interact: dinerInteractables, drawBack: drawDinerBack, drawFurniture: drawDinerFurniture, update: updateDiner,
@@ -98,9 +98,9 @@ const ERA1955 = {
     msgs: { snack: '🥤 ¡Glup, glup! Burbujas de energía para correr un buen rato.', rod: '🎣 «Dicen que al amanecer pican los gordos.»', basket: '👜 «Para que quepan más botellas.»',
       suit: '🧥 «¡Pareces una estrella de cine! Nadie sospechará de ti.»' } },
   sellerInfo: { rude: '¡Fuera! No compro nada a forasteros tan raros.',
-    idle: ['Compro botellas vacías y pescado fresco. ¡Lo que traigas!', 'Cada botella vacía, una moneda. En el bosque hay muchas, de los picnics.', 'El río va lleno de peces, chaval.'],
+    idle: ['Compro botellas vacías y pescado fresco. ¡Lo que traigas!', 'Cada botella vacía, una moneda. En el bosque hay muchas, de los picnics.', 'El río va lleno de peces, gnomito.'],
     diary: 'El señor del puesto de la plaza compra botellas vacías y pescado. Hay muchas botellas tiradas en el bosque.' },
-  job: { label: 'Entregar batido', thanks: ['¡Un batido de fresa! Gracias, chaval.', '¡Qué rico! Toma.', '¡Justo lo que me apetecía!'], last: 'Último batido entregado. A cobrar.',
+  job: { label: 'Entregar batido', thanks: ['¡Un batido de fresa! Gracias, gnomito.', '¡Qué rico! Toma.', '¡Justo lo que me apetecía!'], last: 'Último batido entregado. A cobrar.',
     until: 19, expire: '🕖 Los batidos se han derretido... Hoy no hay propina.' },
   clothesline: [17, 11.2],
   clothes: [['#ffffff', 's'], ['#c0392b', 'v'], ['#2b2b2b', 'c'], ['#3b5b8c', 't']],
@@ -204,7 +204,7 @@ function talkElder() {
   if (!player.disguised) { say(e, '¡Ay, qué ropas más raras lleváis los jóvenes de hoy!', 3); return; }
   if (!flags.rosaOld) {
     flags.rosaOld = true; emote(e, '!'); sfx('note');
-    say(e, '¡Ay, Dios mío! ¡Tú eres el niño del reloj! Te vi en la plaza en 1920... ¡y no has crecido nada!', 5);
+    say(e, '¡Ay, Dios mío! ¡Tú eres el gnomo del reloj! Te vi en la plaza en 1920... ¡y no has envejecido ni un día!', 5);
     setTimeout(() => { if (state === 'play' && scene === 'town') say(e, 'Me llamo Rosa. Mi hija Lola tiene la cafetería. Su gramola salió de la vieja relojería... A veces juraría que canta sola.', 7); }, 5200);
     addDiary('rosa_old', 'Rosa, la panadera de 1920, es ya una anciana. ¡Me ha reconocido! Dice que la gramola de su hija Lola salió de la vieja relojería.');
     addSecret('rosa');
@@ -229,8 +229,8 @@ function talkLola() {
   if (!player.disguised) { sfx('no'); say(lola, 'Con esas pintas no te sirvo ni un vaso de agua.', 3); return; }
   if (secrets.has('photo') && !flags.lolaPhoto) {
     flags.lolaPhoto = true; emote(lola, '…');
-    say(lola, '¿La foto? La hizo mi madre en 1920. Dice que ese niño borroso venía «de otro tiempo». ¡Cosas de mi madre!', 6);
-    addDiary('lola_photo', 'Lola dice que la foto de 1920 la hizo su madre, Rosa. Según Rosa, el niño borroso venía «de otro tiempo». Ese niño soy yo.');
+    say(lola, '¿La foto? La hizo mi madre en 1920. Dice que ese gnomo borroso venía «de otro tiempo». ¡Cosas de mi madre!', 6);
+    addDiary('lola_photo', 'Lola dice que la foto de 1920 la hizo su madre, Rosa. Según Rosa, el gnomo borroso venía «de otro tiempo». Ese gnomo soy yo.');
     return;
   }
   if (flags.jobsDone >= 2 && !job.active) { lolaGift(); return; }
@@ -272,8 +272,8 @@ function takeShake() {
 }
 function lookPhoto1955() {
   sfx('note'); emote(player, '!');
-  toast('🖼️ Una foto de la plaza en 1920, firmada «Rosa». Al fondo, algo borroso: un niño con <b>sudadera azul y cascos</b>...<br><b>¡ERES TÚ!</b>', 7500);
-  addDiary('photo', 'En la cafetería hay una foto de la plaza en 1920. Al fondo, borroso, salgo YO, con mi sudadera y mis cascos. Ya estuve en este pueblo... hace 35 años.');
+  toast('🖼️ Una foto de la plaza en 1920, firmada «Rosa». Al fondo, algo borroso: un gnomo con <b>gorro verde puntiagudo y barba blanca</b>...<br><b>¡ERES TÚ!</b>', 7500);
+  addDiary('photo', 'En la cafetería hay una foto de la plaza en 1920. Al fondo, borroso, salgo YO, con mi gorro y mi barba. Ya estuve en este pueblo... hace 35 años.');
   addSecret('photo');
 }
 

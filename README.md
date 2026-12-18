@@ -2,7 +2,7 @@
 
 Un juego de sigilo y misterio para navegador (PC y móvil).
 
-Encontraste un viejo reloj de bolsillo en el desván. Le diste cuerda... y apareciste en **Villarreloj, 1920**.
+Eres un gnomo del bosque, con gorro verde, barba blanca y una cesta a la espalda. Entre las raíces de tu casa encontraste un viejo reloj de bolsillo. Le diste cuerda... y apareciste en **Villarreloj, 1920**.
 Pasa desapercibido, consigue ropa de la época, evita a los guardias, gana (o roba) monedas
 y descubre los secretos del pueblo para conseguir las piezas del reloj.
 

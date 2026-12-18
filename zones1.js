@@ -56,7 +56,7 @@ function talkBruno(n) {
   n.hop = 0.35; n.dir = angleTo(n, player);
   if (!flags.brunoMet) {
     flags.brunoMet = true;
-    say(n, '¿Un crío en mi bosque? Me da igual cómo vistas, chaval: aquí los árboles no van con el cuento.', 4.5);
+    say(n, '¿Un gnomo en mi bosque? Me da igual cómo vistas, barbas: aquí los árboles no van con el cuento.', 4.5);
     addDiary('bruno', 'En el Bosque Viejo vive Bruno, un leñador gruñón. A él le da igual cómo vista.');
     return;
   }
@@ -110,8 +110,8 @@ function useWell() {
 function readCamp() {
   if (secrets.has('camp')) { say(player, isNight() ? 'La hoguera arde... pero aquí no hay nadie.' : 'Las cenizas están frías.', 2); return; }
   sfx('note'); emote(player, '!');
-  toast('🔥 Restos de una hoguera y una manta raída. Entre las cenizas, una hoja medio quemada:<br><i>«...el niño ya ha llegado. Tengo que reunir las piezas antes que él...»</i>', 8000);
-  addDiary('camp', 'En un claro escondido del bosque alguien ha acampado. Una hoja quemada dice: «...el niño ya ha llegado. Tengo que reunir las piezas antes que él...». ¿Habla de mí?');
+  toast('🔥 Restos de una hoguera y una manta raída. Entre las cenizas, una hoja medio quemada:<br><i>«...el gnomo ya ha llegado. Tengo que reunir las piezas antes que él...»</i>', 8000);
+  addDiary('camp', 'En un claro escondido del bosque alguien ha acampado. Una hoja quemada dice: «...el gnomo ya ha llegado. Tengo que reunir las piezas antes que él...». ¿Habla de mí?');
   addSecret('camp');
 }
 // --- dibujos del bosque ---
