@@ -348,7 +348,19 @@ function dialogNext() {
   if (state === 'dialog') state = dlg.prev === 'dialog' ? 'play' : dlg.prev;
   dlg.until = performance.now() + 3000;    // por si aún llegan frases de la misma conversación
   if (dlg.queue.length) nextDialog();
+  else if (heldToasts.length) setTimeout(() => heldToasts.splice(0).forEach(([t, ms]) => toast(t, ms)), 250);
 }
+// Los avisos cortos (p. ej. «Nueva anotación en el diario») esperan a que se cierre la conversación,
+// para que no salgan a la vez y desaparezcan antes de poder leerlos.
+const heldToasts = [];
+const _toastD = toast;
+toast = function (text, ms = 3500) {
+  if (ms < 5000 && (dlg.open || dlg.queue.length || state === 'dialog')) {
+    if (!heldToasts.some(h => h[0] === text)) heldToasts.push([text, Math.max(ms, 2500)]);
+    return;
+  }
+  _toastD(text, ms);
+};
 $('dlg').addEventListener('click', dialogNext);
 addEventListener('keydown', e => {
   if (state !== 'dialog') return;
