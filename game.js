@@ -1298,7 +1298,7 @@ function interactables() {
   const list = spots.filter(sp => !sp.when || sp.when()).map(sp => ({ x: sp.x, y: sp.y, label: sp.label || 'Examinar', fn: sp.fn }));
   if (line && !player.disguised) list.push({ ...line, label: 'Coger ropa', fn: takeClothes });
   if (inHours(ERA.hours.market)) baskets.forEach(b => { if (b.full) list.push({ x: b.x, y: b.y, label: 'Coger', fn: () => steal(b) }); });
-  for (const id in ROOMS) if ((ROOMS[id].zone || 'town') === zoneId) list.push({ ...doorPos(ROOMS[id].house), label: inHours(ERA.hours[ROOMS[id].hoursKey]) ? 'Entrar' : 'Examinar', fn: () => enterRoom(id) });
+  // a las casas se entra caminando hasta la puerta (doors.js), sin pulsar nada
   if (inHours(ERA.hours.market)) {
     if (shopkeeper) list.push({ x: shopkeeper.x, y: shopkeeper.y + 30, label: 'Comprar', fn: openShop });
     if (fruitseller) list.push({ x: fruitseller.x, y: fruitseller.y + 30, label: 'Hablar', fn: talkFruitseller });
