@@ -275,7 +275,7 @@ $('game').addEventListener('pointerdown', () => { if (state === 'story') storyNe
 addEventListener('keydown', e => {
   if (state !== 'story') return;
   const k = e.key.toLowerCase();
-  if (['e', ' ', 'enter', 'arrowright'].includes(k)) { storyNext(); e.preventDefault(); }
+  if (['e', ' ', 'enter', 'arrowright'].includes(k)) { if (!e.repeat) storyNext(); e.preventDefault(); }
   if (k === 'escape') endStory();
   e.stopImmediatePropagation();
 }, true);
@@ -361,10 +361,12 @@ toast = function (text, ms = 3500) {
   }
   _toastD(text, ms);
 };
-$('dlg').addEventListener('click', dialogNext);
+// solo cuenta un toque que empieza con el cuadro ya abierto (no el mismo toque que abrió la conversación)
+$('dlg').addEventListener('pointerdown', () => { dlg.downT = performance.now(); });
+$('dlg').addEventListener('click', () => { if ((dlg.downT || 0) > dlg.openT) dialogNext(); });
 addEventListener('keydown', e => {
   if (state !== 'dialog') return;
-  if (['e', ' ', 'enter', 'escape'].includes(e.key.toLowerCase())) { dialogNext(); e.preventDefault(); }
+  if (['e', ' ', 'enter', 'escape'].includes(e.key.toLowerCase())) { if (!e.repeat) dialogNext(); e.preventDefault(); }   // la tecla mantenida no cierra
   e.stopImmediatePropagation();
 }, true);
 function speakerName(ent) {

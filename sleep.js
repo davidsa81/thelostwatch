@@ -107,7 +107,7 @@ function lullaby() {
 }
 addEventListener('keydown', e => {
   if (state !== 'sleep') return;
-  if (['e', ' ', 'enter', 'escape'].includes(e.key.toLowerCase())) { endSleep(); e.preventDefault(); }
+  if (['e', ' ', 'enter', 'escape'].includes(e.key.toLowerCase())) { if (!e.repeat) endSleep(); e.preventDefault(); }
   e.stopImmediatePropagation();
 }, true);
 $('game').addEventListener('pointerdown', () => { if (state === 'sleep') endSleep(); });

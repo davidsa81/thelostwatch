@@ -1122,7 +1122,7 @@ function closeClue() {
 $('clue').addEventListener('click', closeClue);
 addEventListener('keydown', e => {
   if (state !== 'clue') return;
-  if (['e', ' ', 'enter', 'escape'].includes(e.key.toLowerCase())) { closeClue(); e.preventDefault(); }
+  if (['e', ' ', 'enter', 'escape'].includes(e.key.toLowerCase())) { if (!e.repeat) closeClue(); e.preventDefault(); }   // la tecla mantenida no cierra
   e.stopImmediatePropagation();
 }, true);
 function nextToast() {
@@ -1236,7 +1236,7 @@ if (isTouch) document.body.classList.add('touch');
 addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   keys[k] = true;
-  if (['e', ' ', 'enter'].includes(k) && state === 'play') { act(); e.preventDefault(); }
+  if (['e', ' ', 'enter'].includes(k) && state === 'play') { if (!e.repeat) act(); e.preventDefault(); }
   if (k === 'm') openMap();
   if (state === 'shop' || state === 'map') { if (k === 'escape' || k === 'p') { closeShop(); closeMap(); } return; }
   if (k === 'j') state === 'diary' ? closeDiary() : openDiary();
