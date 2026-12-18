@@ -8,7 +8,7 @@
 // ---------- CONFIGURACIÓN ----------
 const TILE = 40, COLS = 48, ROWS = 34;
 const WW = COLS * TILE, WH = ROWS * TILE;
-const GRASS = 0, ROAD = 1, PLAZA = 2, HOUSE = 3, TREE = 4, WATER = 5, BRIDGE = 6, FURN = 7;   // FURN: mueble (bloquea el paso, no la vista)
+const GRASS = 0, ROAD = 1, PLAZA = 2, HOUSE = 3, TREE = 4, WATER = 5, BRIDGE = 6, FURN = 7, WALL = 8;   // FURN: mueble (bloquea el paso, no la vista) · WALL: muro de piedra
 const TOTAL_PIECES = 5;
 const CH = 1.45;                       // tamaño de los personajes
 const OUTL = 'rgba(45,28,18,.92)';     // color del contorno
@@ -225,7 +225,7 @@ function buildLegacyMap() {
 // Zonas dibujadas con texto. Leyenda:
 // . hierba  , sendero  # camino  ~ agua  = puente/muelle  T árbol  t bosque (al azar)  f valla  w trigal  s arena  p plaza
 // 0-9 casas (su índice en Z.houses)  b arbusto  h pajar  c moneda  a recolectable  L farola
-const ASCII_TILE = { '.': GRASS, ',': GRASS, '#': ROAD, '~': WATER, '=': BRIDGE, 'T': TREE, 't': TREE, 'f': FURN, 'w': GRASS, 's': GRASS, 'p': PLAZA };
+const ASCII_TILE = { '.': GRASS, ',': GRASS, '#': ROAD, '~': WATER, '=': BRIDGE, 'T': TREE, 't': TREE, 'f': FURN, 'w': GRASS, 's': GRASS, 'p': PLAZA, 'W': WALL };
 function buildAsciiMap() {
   const first = !Z._parsed, r = rng(Z.seed || 7), rand = new Set(), hb = {};
   if (first) { Z._trail = []; Z._fields = []; Z._sand = []; Z._fences = []; }
@@ -264,13 +264,13 @@ function buildAsciiMap() {
 function isSolid(tx, ty) {
   if (tx < 0 || ty < 0 || tx >= COLS || ty >= ROWS) return true;
   const t = map[ty][tx];
-  return t === HOUSE || t === TREE || t === WATER || t === FURN;
+  return t === HOUSE || t === TREE || t === WATER || t === FURN || t === WALL;
 }
 function blocksSight(x, y) {
   const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE);
   if (tx < 0 || ty < 0 || tx >= COLS || ty >= ROWS) return true;
   const t = map[ty][tx];
-  return t === HOUSE || t === TREE;
+  return t === HOUSE || t === TREE || t === WALL;
 }
 const solidAt = (x, y) => isSolid(Math.floor(x / TILE), Math.floor(y / TILE));
 const collides = (x, y, r) => solidAt(x - r, y - r) || solidAt(x + r, y - r) || solidAt(x - r, y + r) || solidAt(x + r, y + r);
@@ -430,6 +430,8 @@ function buildGround() {
   // sombras de árboles y casas
   g.fillStyle = 'rgba(30,50,20,.2)';
   for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (map[y][x] === TREE) { ell(g, x * T + 28, y * T + 34, 30, 13); g.fill(); }
+  g.fillStyle = 'rgba(0,0,0,.18)';
+  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (map[y][x] === WALL) g.fillRect(x * T + 8, y * T + 10, T, T);
   g.fillStyle = 'rgba(0,0,0,.15)';
   Z.houses.forEach(h => { rr(g, h.x * T + 12, h.y * T + 4, h.w * T, h.h * T + 12, 14); g.fill(); });
 }
@@ -482,9 +484,23 @@ function houseGeom(h) {
 function houseSprite(h) {
   const G = houseGeom(h), { w, hh, wallH, wallTop, rTop, rBot, rh, ridge, doorX, doorY } = G;
   const R = h.roof, ab = h.abandoned;
-  return sprite(w + 30, hh + 66, 15, 58, g => {
+  const up = h.steeple ? 150 : 0;
+  return sprite(w + 30, hh + 66 + up, 15, 58 + up, g => {
+    // campanario (detrás del tejado)
+    if (h.steeple) {
+      const tw = 46, tx = w / 2 - tw / 2, top = rTop - 120;
+      rr(g, tx, top, tw, 140, 3); fs(g, h.wall || '#c9c2b4', OUTL, 2.2);
+      g.strokeStyle = 'rgba(60,50,40,.25)'; g.lineWidth = 1;
+      for (let yy = top + 10; yy < top + 140; yy += 12) { g.beginPath(); g.moveTo(tx + 2, yy); g.lineTo(tx + tw - 2, yy); g.stroke(); }
+      g.beginPath(); g.moveTo(tx + 10, top + 52); g.lineTo(tx + 10, top + 26); g.arc(w / 2, top + 26, 13, Math.PI, 0); g.lineTo(tx + tw - 10, top + 52); g.closePath(); fs(g, '#3a2e26', OUTL, 1.8);
+      g.beginPath(); g.moveTo(tx - 6, top + 2); g.lineTo(w / 2, top - 46); g.lineTo(tx + tw + 6, top + 2); g.closePath(); fs(g, R, OUTL, 2.2);
+      g.strokeStyle = '#6a5a44'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(w / 2, top - 46); g.lineTo(w / 2, top - 62); g.moveTo(w / 2 - 6, top - 56); g.lineTo(w / 2 + 6, top - 56); g.stroke();
+      if (h.clock) { circ(g, w / 2, top + 82, 15); fs(g, '#d9b44a', OUTL, 2); circ(g, w / 2, top + 82, 11.5); fs(g, '#fbf3dc', null); }
+    }
     // fachada
     rr(g, 4, wallTop, w - 8, wallH, 7); fs(g, ab ? '#b8ad9e' : (h.wall || '#f1e4c8'), OUTL, 2.2);
+    if (h.stone) { g.strokeStyle = 'rgba(70,60,50,.3)'; g.lineWidth = 1.2; for (let k = wallTop + 9, i = 0; k < wallTop + wallH - 3; k += 9, i++) { g.beginPath(); g.moveTo(6, k); g.lineTo(w - 6, k); g.stroke(); for (let xx = 8 + (i % 2) * 9; xx < w - 6; xx += 18) { g.beginPath(); g.moveTo(xx, k - 9); g.lineTo(xx, k); g.stroke(); } } }
+    if (h.timber) { g.strokeStyle = '#5a3a22'; g.lineWidth = 4; g.beginPath(); g.moveTo(6, wallTop + 4); g.lineTo(w - 6, wallTop + 4); for (let xx = 10; xx < w - 4; xx += 34) { g.moveTo(xx, wallTop + 3); g.lineTo(xx, wallTop + wallH - 3); g.moveTo(xx, wallTop + 6); g.lineTo(xx + 16, wallTop + wallH / 2); } g.stroke(); }
     if (h.planks) { g.strokeStyle = 'rgba(70,40,20,.35)'; g.lineWidth = 1.2; for (let k = wallTop + 8; k < wallTop + wallH - 4; k += 8) { g.beginPath(); g.moveTo(6, k); g.lineTo(w - 6, k); g.stroke(); } }
     g.fillStyle = 'rgba(0,0,0,.1)'; g.fillRect(6, wallTop + wallH - 10, w - 12, 8);
     // puerta en arco
@@ -514,13 +530,23 @@ function houseSprite(h) {
       }
     }
     // tejado
-    rr(g, -9, rTop, w + 18, rh, 13); g.fillStyle = R; g.fill();
-    g.save(); rr(g, -9, rTop, w + 18, rh, 13); g.clip();
+    rr(g, -9, rTop, w + 18, rh, h.thatch ? 22 : 13); g.fillStyle = R; g.fill();
+    g.save(); rr(g, -9, rTop, w + 18, rh, h.thatch ? 22 : 13); g.clip();
     g.fillStyle = shade(R, 0.18); g.fillRect(-9, rTop, w + 18, ridge - rTop);
-    g.strokeStyle = shade(R, -0.22); g.lineWidth = 1.6;
-    for (let yy = ridge + 11; yy < rBot + 4; yy += 11) for (let xx = -9; xx < w + 9; xx += 14) { g.beginPath(); g.arc(xx + 7, yy, 7, 0, Math.PI); g.stroke(); }
-    g.strokeStyle = shade(R, 0.04);
-    for (let yy = rTop + 9; yy < ridge; yy += 10) { g.beginPath(); g.moveTo(-9, yy); g.lineTo(w + 9, yy); g.stroke(); }
+    if (h.thatch) {
+      // paja: briznas en capas
+      const r = rng(h.x * 7 + h.y);
+      for (let yy = rTop + 6; yy < rBot + 6; yy += 9) for (let xx = -9; xx < w + 9; xx += 5) {
+        g.strokeStyle = r() < 0.5 ? shade(R, -0.25) : shade(R, 0.25); g.lineWidth = 1.3;
+        g.beginPath(); g.moveTo(xx, yy); g.lineTo(xx + (r() - .5) * 3, yy + 8 + r() * 4); g.stroke();
+      }
+      g.fillStyle = shade(R, -0.3); for (let yy = ridge + 14; yy < rBot; yy += 18) g.fillRect(-9, yy, w + 18, 2);
+    } else {
+      g.strokeStyle = shade(R, -0.22); g.lineWidth = 1.6;
+      for (let yy = ridge + 11; yy < rBot + 4; yy += 11) for (let xx = -9; xx < w + 9; xx += 14) { g.beginPath(); g.arc(xx + 7, yy, 7, 0, Math.PI); g.stroke(); }
+      g.strokeStyle = shade(R, 0.04);
+      for (let yy = rTop + 9; yy < ridge; yy += 10) { g.beginPath(); g.moveTo(-9, yy); g.lineTo(w + 9, yy); g.stroke(); }
+    }
     if (ab) {
       const r = rng(77);
       for (let k = 0; k < 5; k++) { ell(g, 15 + r() * (w - 30), rTop + 15 + r() * (rh - 40), 6 + r() * 6, 4 + r() * 3); fs(g, '#2a2420', shade(R, -0.35), 2); }
@@ -529,7 +555,7 @@ function houseSprite(h) {
     g.restore();
     g.strokeStyle = shade(R, -0.38); g.lineWidth = 5; g.beginPath(); g.moveTo(-3, ridge); g.lineTo(w + 3, ridge); g.stroke();
     g.strokeStyle = shade(R, 0.35); g.lineWidth = 2; g.beginPath(); g.moveTo(0, ridge - 2.5); g.lineTo(w, ridge - 2.5); g.stroke();
-    rr(g, -9, rTop, w + 18, rh, 13); g.strokeStyle = OUTL; g.lineWidth = 2.4; g.stroke();
+    rr(g, -9, rTop, w + 18, rh, h.thatch ? 22 : 13); g.strokeStyle = OUTL; g.lineWidth = 2.4; g.stroke();
     g.fillStyle = 'rgba(0,0,0,.15)'; g.fillRect(5, rBot, w - 10, 6);
     // antena de televisión (años 50)
     if (ST.antenna && !ab && h.antenna !== false) {
@@ -563,7 +589,7 @@ function houseSprite(h) {
       rr(g, w / 2 - tw / 2 - 7, sy + 3, tw + 14, 18, 5); g.fillStyle = '#f6ead0'; g.fill();
       g.fillStyle = '#3a2414'; g.fillText(h.sign, w / 2, sy + 17);
     }
-    if (h.clock) { circ(g, w / 2, ridge + 30, 19); fs(g, '#d9b44a', OUTL, 2.2); circ(g, w / 2, ridge + 30, 15); fs(g, '#fbf3dc', null); }
+    if (h.clock && !h.steeple) { circ(g, w / 2, ridge + 30, 19); fs(g, '#d9b44a', OUTL, 2.2); circ(g, w / 2, ridge + 30, 15); fs(g, '#fbf3dc', null); }
   });
 }
 function buildArt() {
@@ -867,7 +893,7 @@ ERA1920.rooms = ROOMS1920;
 let ROOMS = ROOMS1920;
 let scene = 'town', room = null, roomReturn = null, roomGuard = null, npcAI = null;
 const R = (x, y) => ({ x: (room.ox + x) * TILE, y: (room.oy + y) * TILE });
-const roomNpc = () => ({ baker, clockmaker, lola })[room.npcKey];
+const roomNpc = () => room.npc || ({ baker, clockmaker, lola })[room.npcKey];
 const inHours = ([a, b]) => hour >= a && hour < b;
 const isNight = () => hour >= 21 || hour < 6;
 function darkness() {                 // 0 = pleno día, 1 = noche cerrada
@@ -891,7 +917,7 @@ const windowsLit = () => (hour >= 18.5 && hour < 23.5) || (hour >= 5 && hour < 7
 function makePlayer() {
   const s = P(Z.start || ERA.start);
   return { x: s.x, y: s.y, r: 11, dir: Math.PI / 2, coins: 0, disguised: false, hidden: false, running: false, moving: false, stamina: 1, stealT: 0, step: 0, seed: 1, dustT: 0, inBush: null,
-    inv: { rod: false, basket: false, map: false, suit: false, apple: 0, fish: 0, bigfish: 0, mush: 0, egg: 0 }, snackT: 0 };
+    inv: { rod: false, basket: false, map: false, suit: false, apple: 0, fish: 0, bigfish: 0, mush: 0, egg: 0, herb: 0 }, snackT: 0 };
 }
 function resetGuards() {
   guards = Z.guards.map((path, i) => {
@@ -1440,7 +1466,7 @@ function openMap() {
   state = 'map'; setDuck(0.5); sfx('cloth');
   showScreen(`<h2>🗺️ ${zoneName(zoneId)}</h2><canvas id="mapCv"></canvas><br><button id="mapClose">Cerrar</button>`);
   const c = $('mapCv'), S = 10; c.width = COLS * S; c.height = ROWS * S; const g = c.getContext('2d');
-  const col = { [GRASS]: '#9cc46a', [ROAD]: ST.road === 'asphalt' ? '#8c8f96' : '#d9c08e', [PLAZA]: '#cdb894', [HOUSE]: '#9cc46a', [TREE]: '#4d8a46', [WATER]: '#5fa8d3', [BRIDGE]: '#a8794a', [FURN]: '#b59a6a' };
+  const col = { [GRASS]: '#9cc46a', [ROAD]: ST.road === 'asphalt' ? '#8c8f96' : '#d9c08e', [PLAZA]: '#cdb894', [HOUSE]: '#9cc46a', [TREE]: '#4d8a46', [WATER]: '#5fa8d3', [BRIDGE]: '#a8794a', [FURN]: '#b59a6a', [WALL]: '#8d8a84' };
   const sand = new Set(Z._sand.map(([x, y]) => y * COLS + x));
   for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) { const k = y * COLS + x; g.fillStyle = Z._fieldSet.has(k) ? '#d8b85c' : sand.has(k) ? '#ead6a0' : col[map[y][x]]; g.fillRect(x * S, y * S, S, S); }
   g.textAlign = 'center'; g.font = 'bold 11px Trebuchet MS';
@@ -2525,6 +2551,28 @@ function drawFence(tx, ty) {
   if (F.has((ty + 1) * COLS + tx)) { rr(ctx, x - 2.5, y - 20, 5, TILE, 2); fs(ctx, '#c08f55', OUTL, 1.2); }
   rr(ctx, x - 4, y - 30, 8, 32, 2); fs(ctx, '#9a6a3a', OUTL, 1.6);
 }
+// Muro de piedra (con almenas)
+function drawWallTile(tx, ty) {
+  const x = tx * TILE, y = ty * TILE, top = map[ty - 1] && map[ty - 1][tx] === WALL, H = 34;
+  const y0 = top ? y : y - H;
+  rr(ctx, x - 0.5, y0, TILE + 1, y + TILE - y0, 0); fs(ctx, '#a7a297', null);
+  ctx.strokeStyle = 'rgba(60,52,44,.35)'; ctx.lineWidth = 1.2;
+  for (let k = y0 + 10, i = 0; k < y + TILE; k += 10, i++) { ctx.beginPath(); ctx.moveTo(x, k); ctx.lineTo(x + TILE, k); ctx.stroke(); for (let xx = x + (i % 2) * 10; xx < x + TILE; xx += 20) { ctx.beginPath(); ctx.moveTo(xx, k - 10); ctx.lineTo(xx, k); ctx.stroke(); } }
+  ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(x, y + TILE - 6, TILE, 6);
+  if (!top) {
+    ctx.fillStyle = '#bcb7ab'; ctx.fillRect(x, y0, TILE, 8);
+    for (let k = 0; k < 2; k++) { rr(ctx, x + 3 + k * 20, y0 - 9, 14, 11, 2); fs(ctx, '#b3aea2', OUTL, 1.4); }
+  }
+  ctx.strokeStyle = OUTL; ctx.lineWidth = 1.6;
+  if (!map[ty][tx - 1] || map[ty][tx - 1] !== WALL) { ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y + TILE); ctx.stroke(); }
+  if (!map[ty][tx + 1] || map[ty][tx + 1] !== WALL) { ctx.beginPath(); ctx.moveTo(x + TILE, y0); ctx.lineTo(x + TILE, y + TILE); ctx.stroke(); }
+  if (!map[ty + 1] || map[ty + 1][tx] !== WALL) { ctx.beginPath(); ctx.moveTo(x, y + TILE); ctx.lineTo(x + TILE, y + TILE); ctx.stroke(); }
+}
+function drawSpear(g) {
+  const fx = Math.cos(g.dir) >= 0 ? 1 : -1, x = g.x - fx * 15, b = Math.sin((g.step || 0) * 0.35) * 1.5;
+  ctx.strokeStyle = '#6a4426'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x, g.y - 6 + b); ctx.lineTo(x, g.y - 66 + b); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x - 4, g.y - 64 + b); ctx.lineTo(x, g.y - 78 + b); ctx.lineTo(x + 4, g.y - 64 + b); ctx.closePath(); fs(ctx, '#c8ccd4', OUTL, 1.2);
+}
 // Poste con la flecha hacia otra zona
 function drawSignpost(e, side) {
   const p = P(e.sign), name = zoneName(e.to), left = side === 'W' || (side !== 'E' && e.at[0] < COLS / 2);
@@ -2649,7 +2697,7 @@ function drawHouseDyn(h, i) {
   const x = h.x * TILE, y = h.y * TILE, G = houseGeom(h);
   drawSprite(SPR.houses[i], x, y);
   if (h.clock) {
-    const cx = x + G.w / 2, cy = y + G.ridge + 30;
+    const cx = x + G.w / 2, cy = y + (h.steeple ? G.rTop - 38 : G.ridge + 30);
     ctx.strokeStyle = '#3a2a1a'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(time) * 11, cy + Math.sin(time) * 11);
     ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(time / 12) * 7, cy + Math.sin(time / 12) * 7); ctx.stroke();
@@ -2671,8 +2719,21 @@ function drawHouseDyn(h, i) {
     rr(ctx, dx - 6, dy + 4, 6, 30, 2); fs(ctx, '#6e5a48');
   }
 }
+function drawTorchFlame(x, y, s = 1) {
+  const f = Math.sin(time * 13 + x) * 1.5 * s;
+  ctx.beginPath(); ctx.moveTo(x - 5 * s, y); ctx.quadraticCurveTo(x - 6 * s, y - 10 * s, x + f, y - 17 * s); ctx.quadraticCurveTo(x + 6 * s, y - 9 * s, x + 5 * s, y); ctx.closePath(); fs(ctx, '#ff9a3c', '#c0502a', 1.2);
+  ctx.beginPath(); ctx.moveTo(x - 2.5 * s, y); ctx.quadraticCurveTo(x, y - 9 * s - f, x + 2.5 * s, y); ctx.closePath(); ctx.fillStyle = '#ffe08a'; ctx.fill();
+}
 function drawLamp(l) {
   const on = darkness() > 0.25;
+  if (ST.lamp === 'torch') {
+    // poste de madera con antorcha
+    ell(ctx, l.x + 3, l.y + 3, 8, 3); ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fill();
+    rr(ctx, l.x - 3, l.y - 58, 6, 60, 2); fs(ctx, '#7a5232', OUTL, 1.4);
+    rr(ctx, l.x - 6, l.y - 66, 12, 10, 3); fs(ctx, '#4a3324', OUTL, 1.4);
+    if (on) drawTorchFlame(l.x, l.y - 65); else { ell(ctx, l.x, l.y - 67, 5, 2.5); ctx.fillStyle = '#3a3a3a'; ctx.fill(); }
+    return;
+  }
   if (ST.lamp === 'modern') {
     // farola moderna con brazo curvo
     ell(ctx, l.x + 3, l.y + 3, 9, 3.5); ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fill();
@@ -2692,6 +2753,7 @@ function drawLamp(l) {
 }
 function drawLantern(g) {
   const fx = Math.cos(g.dir), x = g.x + (fx >= 0 ? 17 : -17), y = g.y - 24 + Math.sin(time * 6 + g.seed) * 1.2;
+  if (ST.lamp === 'torch') { rr(ctx, x - 2, y - 6, 4, 18, 1.5); fs(ctx, '#7a5232', OUTL, 1); drawTorchFlame(x, y - 6, 0.8); return; }
   ctx.strokeStyle = '#3a3a46'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, y - 9); ctx.lineTo(x, y - 5); ctx.stroke();
   rr(ctx, x - 5, y - 5, 10, 12, 3); fs(ctx, '#ffd86a', OUTL, 1.6);
 }
@@ -2853,6 +2915,7 @@ function render() {
   for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
     const t = map[ty][tx];
     if (t === TREE) list.push([ty * TILE + 34, () => drawTree(tx, ty)]);
+    else if (t === WALL) list.push([ty * TILE + TILE, () => drawWallTile(tx, ty)]);
     else if (t === FURN && Z._fenceSet.has(ty * COLS + tx)) list.push([ty * TILE + 30, () => drawFence(tx, ty)]);
   }
   bushes.forEach(b => list.push([b.y + 14, () => drawBush(b)]));
@@ -2867,7 +2930,7 @@ function render() {
   villagers.forEach(v => { if (!v.inside) list.push([v.y, () => drawPerson(v, LOOKS[v.look])]); });
   const night = darkness() > 0.3;
   const GL = LOOKS[Z.guardLook || 'guard'];
-  guards.forEach(g => list.push([g.y, () => { drawPerson(g, GL); if (night) drawLantern(g); }]));
+  guards.forEach(g => list.push([g.y, () => { if (ST.spear) drawSpear(g); drawPerson(g, GL); if (night) drawLantern(g); }]));
   if (elder && !elder.away) list.push([elder.y, () => drawPerson(elder, LOOKS.elder)]);
   znpcs.forEach(n => { if (!n.away) list.push([n.y, () => { drawPerson(n, LOOKS[n.look]); if (n.drawExtra) n.drawExtra(n); }]); });
   if (inTown()) {
@@ -2895,7 +2958,7 @@ function render() {
 let lastHud = '';
 function updateHud() {
   const clk = `${darkness() > 0.5 ? '🌙' : '☀️'} ${clockStr()}`;
-  const iv = player.inv, invTxt = [iv.apple && `${ERA.collect.emoji}${iv.apple}`, iv.fish && `🐟${iv.fish}`, iv.bigfish && `🐠${iv.bigfish}`, iv.mush && `🍄${iv.mush}`, iv.egg && `🥚${iv.egg}`, player.snackT > 0 && ERA.snackEmoji].filter(Boolean).join(' ');
+  const iv = player.inv, invTxt = [iv.apple && `${ERA.collect.emoji}${iv.apple}`, iv.fish && `🐟${iv.fish}`, iv.bigfish && `🐠${iv.bigfish}`, iv.mush && `🍄${iv.mush}`, iv.egg && `🥚${iv.egg}`, iv.herb && `🌿${iv.herb}`, player.snackT > 0 && ERA.snackEmoji].filter(Boolean).join(' ');
   const s = `${player.coins}|${pieces}|${clk}|${day}|${invTxt}|${iv.map}`;
   if (s !== lastHud) {
     lastHud = s; $('hCoins').textContent = `🪙 ${player.coins}`; $('hPiece').textContent = `⌚ ${pieces}/${TOTAL_PIECES}`;

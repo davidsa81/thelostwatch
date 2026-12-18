@@ -27,6 +27,8 @@
   .jbkeys { display: grid; grid-template-columns: repeat(3, 64px); gap: 6px; justify-content: center; margin: 6px auto; }
   .jbkeys button { margin: 0 !important; padding: 10px 0 !important; font-size: 20px !important; background: #c0392b !important; }
   .jbkeys button.play { background: #2f8fb0 !important; }
+  .bellkeys { grid-template-columns: repeat(2, 120px); }
+  .bellkeys button { background: var(--c) !important; font-size: 16px !important; }
   .shopmsg { min-height: 20px; font-size: 14px; color: #4a3420; }
   #mapCv { max-width: 100%; max-height: 60vh; border-radius: 10px; border: 3px solid #6b4f3a; }
   #fade { position: fixed; inset: 0; background: #0b0f24; opacity: 0; pointer-events: none; transition: opacity .6s; }
@@ -127,10 +129,12 @@
 <div id="screen" class="overlay"></div>
 
 <script src="maps.js"></script>
+<script src="maps3.js"></script>
 <script src="game.js"></script>
 <script src="zones1.js"></script>
 <script src="chapter2.js"></script>
 <script src="zones2.js"></script>
+<script src="chapter3.js"></script>
 <script>boot();</script>
 </body>
 </html>

@@ -12,7 +12,9 @@ y descubre los secretos del pueblo para conseguir las piezas del reloj.
    Por el camino del oeste se llega al **Bosque Viejo** (Bruno el leñador, el círculo de piedras, el pozo) y, cruzando el puente, a la **Granja del Molino** (Tomasa, los trigales, el espantapájaros).
 2. **Villarreloj, 1955** — un pueblo que ha crecido: la Cafetería Luna, la gramola y la vieja Rosa.
    Al oeste, el **Autocine Estrella** (gasolinera, desguace y película de noche); al este, el **Lago Azul** (playa, barcas y una isla).
-3. *Próximamente:* **1347**, la Edad Media.
+3. **Villarreloj, 1347** — una aldea medieval sin reloj: Maese Alonso y su campanario, el juglar de la plaza y un preso muy especial.
+   Al norte, el **Castillo**; al oeste, el **Bosque de los Lobos**; al este, el **Monasterio de San Telmo**.
+4. *Próximamente:* **2089**, el futuro.
 
 ## Cómo jugar
 
