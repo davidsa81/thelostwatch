@@ -317,7 +317,7 @@ function toggleHudMenu(show) {
   $('menuIco').textContent = on ? '✕' : '☰';
 }
 $('btnMenu').addEventListener('click', () => toggleHudMenu());
-['btnMap', 'btnDiary', 'btnPause'].forEach(id => $(id).addEventListener('click', () => toggleHudMenu(false)));
+['btnTravel', 'btnMap', 'btnDiary', 'btnPause'].forEach(id => $(id).addEventListener('click', () => toggleHudMenu(false)));
 addEventListener('keydown', e => { if (e.key === 'Tab' && (state === 'play' || $('hudMenu').style.display !== 'none')) { e.preventDefault(); toggleHudMenu(); } });
 const _updateHud2 = updateHud;
 updateHud = function () {

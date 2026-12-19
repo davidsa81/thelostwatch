@@ -36,6 +36,8 @@ Abre `index.html` en cualquier navegador. No necesita instalar nada.
   **hogueras** que hay en cada zona. El pescado, las setas y los huevos se asan en la hoguera.
 - **Dormir**: de noche (de 20:00 a 5:00) puedes dormir en algunos sitios (un banco, el pajar, un coche viejo,
   una tienda de campaña, un montón de paja...) y despertar a las 7:00. Dormir da hambre, y no se puede dormir con un guardia cerca.
+- **Viajar cuando quieras**: con la pieza de la época conseguida puedes seguir explorando y viajar más tarde
+  desde el menú ☰ (o con la tecla T).
 - **Puertas**: a las casas y tiendas se entra caminando hasta la puerta, sin pulsar nada: la puerta se abre, el gnomo pasa y al salir se cierra detrás. Si está cerrada, te quedas fuera. Dentro, la habitación aparece en el mismo sitio de la casa y el pueblo de alrededor se ve difuminado, sin cambiar de plano.
 - **Historia animada**: al empezar una partida nueva se cuenta cómo el gnomo encontró el reloj, y en cada viaje
   a otra época hay una escena que te pone en contexto. Se avanza tocando y se puede saltar.

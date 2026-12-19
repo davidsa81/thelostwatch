@@ -1236,6 +1236,7 @@ if (isTouch) document.body.classList.add('touch');
 addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   keys[k] = true;
+  if (k === 't' && !e.repeat) askTravel();
   if (['e', ' ', 'enter'].includes(k) && state === 'play') { if (!e.repeat) act(); e.preventDefault(); }
   if (k === 'm') openMap();
   if (state === 'shop' || state === 'map') { if (k === 'escape' || k === 'p') { closeShop(); closeMap(); } return; }
@@ -2585,9 +2586,17 @@ function showWin() {
     <button id="keepBtn" class="secondary">Seguir explorando</button><button id="againBtn" class="secondary">Jugar de nuevo</button>`);
   saveGame();
   if (next) $('travelBtn').onclick = () => travelTo(chapter + 1);
-  $('keepBtn').onclick = () => { hideScreen(); state = 'play'; };
+  $('keepBtn').onclick = () => { hideScreen(); state = 'play'; if (next) toast(`⏩ Cuando quieras viajar a ${next.year}: ${isTouch ? 'menú ☰ → Viajar' : 'menú ☰ → Viajar, o tecla T'}`, 4900); };
   confirmBtn($('againBtn'), '¿Seguro? Empezarás desde cero', () => { clearSave(); if (chapter !== 0) setEra(0); initWorld(); hideScreen(); startPlay(); });
 }
+// Con la pieza de esta época ya conseguida se puede viajar cuando se quiera (menú ☰ o tecla T)
+function canTravel() { return !!ERAS[chapter + 1] && bought && !(flags.stolePiece && !flags.stoleDone); }
+function askTravel() {
+  if (state !== 'play' || !canTravel()) return;
+  if (guards.some(g => g.state === 'chase') || (roomGuard && roomGuard.rstate === 'chase')) { toast('🚨 Ahora no: ¡te están persiguiendo!', 2500); return; }
+  showWin();
+}
+$('btnTravel').addEventListener('click', askTravel);
 // Viaje en el tiempo: destello, agujas locas... y una nueva época
 function travelTo(i) {
   hideScreen(); state = 'fade'; sfx('win');
@@ -3040,12 +3049,14 @@ let lastHud = '';
 function updateHud() {
   const clk = `${darkness() > 0.5 ? '🌙' : '☀️'} ${clockStr()}`;
   const iv = player.inv, invTxt = [iv.apple && `${ERA.collect.emoji}${iv.apple}`, iv.fish && `🐟${iv.fish}`, iv.bigfish && `🐠${iv.bigfish}`, iv.mush && `🍄${iv.mush}`, iv.egg && `🥚${iv.egg}`, iv.berry && `🫐${iv.berry}`, iv.snack && `${ERA.snackEmoji}${iv.snack}`, iv.picnic && `${PICNIC[Math.min(chapter, 2)][0]}${iv.picnic}`, iv.herb && `🌿${iv.herb}`, player.snackT > 0 && ERA.snackEmoji].filter(Boolean).join(' ');
-  const s = `${player.coins}|${pieces}|${clk}|${day}|${invTxt}|${iv.map}`;
+  const trav = canTravel() ? ERAS[chapter + 1].year : '';
+  const s = `${player.coins}|${pieces}|${clk}|${day}|${invTxt}|${iv.map}|${trav}`;
   if (s !== lastHud) {
     lastHud = s; $('hCoins').textContent = `🪙 ${player.coins}`; $('hPiece').textContent = `⌚ ${pieces}/${TOTAL_PIECES}`;
     $('hClock').textContent = clk; $('hClock').title = `Día ${day}`;
     $('hInv').textContent = invTxt; $('hInv').style.display = invTxt ? '' : 'none';
     $('btnMap').style.display = iv.map ? '' : 'none';
+    $('btnTravel').style.display = trav ? '' : 'none'; $('btnTravel').textContent = `⏩ Viajar a ${trav}`;
   }
   const sf = $('stamFill'); sf.style.width = `${player.stamina * 100}%`; sf.style.background = player.tired ? '#c0392b' : player.stamina < 0.25 ? '#d9822b' : '#6aa84f';
   const it = state === 'play' ? nearestInteractable() : null;
