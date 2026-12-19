@@ -69,7 +69,7 @@ const AUTOCINE = {
   cars: [[3, 13, '#e05a5a'], [7, 13, '#7fd18a'], [11, 13, '#f0c040'], [4, 17, '#5bc0de'], [9, 17, '#c07fd8'], [32, 16, '#8a7a6a'], [38, 19, '#7a8a9a']],
   blocks: [[3, 3, 12, 2], [33, 8], [36, 8], [22, 5, 4, 1], [35, 21], [41, 15]],
   guards: [[[44, 11.5], [17, 11.5], [16.5, 21.5], [2.5, 23.5], [16.5, 21.5], [17, 11.5]]],
-  npcs: [{ id: 'paco', at: [34.6, 8.7], look: 'paco', hours: [7, 21], face: Math.PI / 2, talk: talkPaco, seed: 14 }],
+  npcs: [{ id: 'paco', at: [34.6, 8.7], look: 'paco', hours: [7, 21], face: Math.PI / 2, talk: n => talkPaco(n), seed: 14 }],
   props: [
     { at: [9, 4.95], draw: drawScreen },
     { at: [33.5, 8.8], draw: drawPump }, { at: [36.5, 8.8], draw: drawPump },
@@ -79,7 +79,7 @@ const AUTOCINE = {
   ],
   spots: [
     { type: 'billboard', at: [23.5, 6.7], fn: readBillboard },
-    { type: 'film', at: [8.5, 26.3], fn: peekBooth },
+    { type: 'film', at: [8.5, 26.3], fn: () => peekBooth() },
     { type: 'junk', at: [40.5, 17.5], fn: searchJunk },
   ],
   mapIcons: [[[9, 3.6], '🎬'], [[35, 2.6], '⛽']],
@@ -234,7 +234,7 @@ const LAGO = {
   spots: [
     { type: 'tower', at: [31.5, 9.7], fn: useBinoculars },
     { type: 'logbook', at: [11, 17.4], fn: readLogbook },
-    { type: 'xrock', at: [37.5, 20.2], fn: digIsland },
+    { type: 'xrock', at: [37.5, 20.2], fn: () => digIsland() },
     { type: 'boatback', at: [36.6, 19.3], fn: rowBack, label: 'Volver en barca' },
   ],
   mapIcons: [[[31.5, 7.5], '🔭'], [[38, 19], '🏝️']],

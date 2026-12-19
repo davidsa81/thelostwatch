@@ -13,7 +13,10 @@ const PROOFS = [
   { flag: 'pfBruno', name: '🧭 El compás de Valverde', hint: 'Bruno, el leñador del Bosque Viejo, lo veía pasar todos los días.' },
   { flag: 'pfTomasa', name: '⏳ El reloj de arena de Valverde', hint: 'En la Granja del Molino, Valverde durmió en el pajar. Tomasa sabrá algo.' },
 ];
-const proofCount = () => PROOFS.filter(p => flags[p.flag]).length;
+// Una investigación por época (las de 1955 y 1347 se añaden desde quest2.js)
+const QUESTS = [{ start: 'q1', done: 'q1done', title: 'Recuerdos de Valverde', items: PROOFS, all: '¡Los tengo todos! Toca hablar con el relojero.',
+  ready: 'Ya puedo volver a hablar con el relojero.', next: () => `<b>🎯 Volver a la relojería</b><div>Comprar la pieza por ${price()} monedas.</div>` }];
+const proofCount = () => QUESTS[chapter].items.filter(p => flags[p.flag]).length;
 const inDiary = id => diary.some(d => d.id === id);
 const questOn = () => chapter === 0 && flags.q1 && !bought;
 
@@ -33,7 +36,7 @@ function giveProof(flag, clueText, diaryText) {
   afterTalk(() => {
     sfx('win'); player.hop = 0.35; sparkles(player.x, player.y - 50, 12);
     const n = proofCount();
-    clue(`${clueText}<br><br><b>Prueba ${n} de 3.</b> ${n === 3 ? 'Ya puedo volver a hablar con el relojero.' : ''}`);
+    clue(`${clueText}<br><br><b>Llevo ${n} de 3.</b> ${n === 3 ? QUESTS[chapter].ready : ''}`);
   });
 }
 
@@ -142,18 +145,37 @@ talkTomasa = function (n) {
 
 // ---------- LA RUTA DEL LADRÓN ----------
 // La llave cuelga del cinturón del relojero: hay que acercarse de puntillas mientras trabaja de espaldas.
-const heist = { noise: 0, alarm: false };
-const clockBusy = () => npcAI && npcAI.mode === 'back' && clockmaker.dir < 0 && dist(clockmaker, R(...room.back)) < 10;
+const heist = { noise: 0, rung: false, alarm: false };
+const BELT = { clockshop: { npc: () => clockmaker, opens: 'la vitrina' } };     // quién lleva una llave en el cinturón
+const beltBusy = n => npcAI && npcAI.mode === 'back' && Math.sin(n.dir) < 0 && dist(n, R(...room.back)) < 10;
 function pickKey() {
-  if (!clockBusy()) { sfx('no'); say(player, 'Ahora no: me vería.', 1.6); return; }
-  flags.clockKey = true; player.reach = 0.5; player.stealT = 1.6; sfx('coin'); sparkles(clockmaker.x, clockmaker.y - 24, 4);
+  const B = BELT[room.id], n = B.npc();
+  if (!beltBusy(n)) { sfx('no'); say(player, 'Ahora no: me vería.', 1.6); return; }
+  flags.clockKey = true; player.reach = 0.5; player.stealT = 1.6; sfx('coin'); sparkles(n.x, n.y - 24, 4);
   say(player, '¡La llave es mía! Ni se ha enterado...', 1.8);
-  addDiary('clock_key', 'Le he quitado la llavecita dorada del cinturón al relojero mientras trabajaba. Abre la vitrina.');
+  addDiary('clock_key', `Le he quitado la llavecita dorada del cinturón ${chapter ? 'a Maese Alonso' : 'al relojero'} mientras trabajaba. Abre ${B.opens}.`);
+}
+// oye los pasos: detrás del mostrador hay que ir de puntillas
+function heistEars(n) {
+  const A = npcAI;
+  if (A.mode === 'back' && !player.hidden && player.moving && !player.sneaking && behindCounter() && dist(n, player) < 150) {
+    A.mode = 'front'; A.t = 5; A.cool = 0; n.dir = angleTo(n, player);
+  }
+}
+// al coger la pieza hay ruido: hay que esconderse o salir corriendo
+function heistNoise(n, text, dt) {
+  if (!flags.stolePiece || flags.stoleDone) { heist.noise = 0; heist.rung = heist.alarm = false; return; }
+  if (!heist.rung) { heist.rung = true; heist.noise = 0.8; }
+  if (heist.noise > 0 && (heist.noise -= dt) <= 0) {
+    const A = npcAI; heist.alarm = true; A.mode = 'front'; A.t = 8; A.cool = 8;
+    n.raise = 1.3; n.hop = 0.35; emote(n, '!'); sfx('hey'); say(n, text, 2.6); callGuard();
+  }
 }
 const _roomInteractablesQ = roomInteractables;
 roomInteractables = function () {
   const list = _roomInteractablesQ();
-  if (room.id === 'clockshop' && !flags.clockKey && !bought && npcAI.mode === 'back') list.push({ x: clockmaker.x, y: clockmaker.y, label: 'Quitar la llave', fn: pickKey });
+  const B = BELT[room.id];
+  if (B && !flags.clockKey && !bought && npcAI.mode === 'back') list.push({ x: B.npc().x, y: B.npc().y, label: 'Quitar la llave', fn: pickKey });
   return list;
 };
 const _openVitrinaQ = openVitrina;
@@ -163,22 +185,9 @@ openVitrina = function () {
     addDiary('vitrina', 'La pieza está en la vitrina de la relojería, cerrada. La llave la lleva el relojero en el cinturón. Si me acercara de puntillas mientras trabaja de espaldas...');
     return;
   }
-  _openVitrinaQ(); heist.noise = 0.8; heist.alarm = false;
+  _openVitrinaQ();
 };
-ROOMS1920.clockshop.update = dt => {
-  const A = npcAI;
-  // oye los pasos: detrás del mostrador hay que ir de puntillas
-  if (A.mode === 'back' && !player.hidden && player.moving && !player.sneaking && behindCounter() && dist(clockmaker, player) < 150) {
-    A.mode = 'front'; A.t = 5; A.cool = 0; clockmaker.dir = angleTo(clockmaker, player);
-  }
-  // la vitrina chirría al abrirse: hay que esconderse o salir corriendo
-  if (!flags.stolePiece) heist.noise = 0;       // pillado antes de que chirriara
-  if (heist.noise > 0 && (heist.noise -= dt) <= 0) {
-    heist.alarm = true; A.mode = 'front'; A.t = 8; A.cool = 8;
-    clockmaker.raise = 1.3; clockmaker.hop = 0.35; emote(clockmaker, '!'); sfx('hey');
-    say(clockmaker, '¡Mi vitrina! ¡Ladrón! ¡GUARDIA!', 2.6); callGuard();
-  }
-};
+ROOMS1920.clockshop.update = dt => { heistEars(clockmaker); heistNoise(clockmaker, '¡Mi vitrina! ¡Ladrón! ¡GUARDIA!', dt); };
 // Al salir con la pieza y la alarma dada, el guardia más cercano te persigue: hay que despistarlo
 function thiefChase() {
   if (!heist.alarm) return false;
@@ -192,7 +201,8 @@ function thiefChase() {
 const _drawPersonQ = drawPerson;
 drawPerson = function (e, L, alpha) {
   _drawPersonQ(e, L, alpha);
-  if (e !== clockmaker || scene !== 'clockshop' || flags.clockKey || bought) return;
+  const B = BELT[scene];
+  if (!B || e !== B.npc() || flags.clockKey || bought) return;
   const x = e.x + 13, y = e.y - 18 + Math.sin(time * 3);
   circ(ctx, x, y, 3.6); ctx.strokeStyle = '#f2c94a'; ctx.lineWidth = 2.2; ctx.stroke();
   ctx.fillStyle = '#f2c94a'; ctx.fillRect(x - 1.1, y + 3, 2.2, 10); ctx.fillRect(x, y + 9, 4, 2);
@@ -203,9 +213,10 @@ const _openDiaryQ = openDiary;
 openDiary = function () {
   _openDiaryQ();
   const box = $('diaryQuest');
-  if (!questOn() || state !== 'diary') { box.style.display = 'none'; return; }
+  const Q = QUESTS[chapter];
+  if (!Q || !flags[Q.start] || bought || state !== 'diary') { box.style.display = 'none'; return; }
   box.style.display = 'block';
-  box.innerHTML = flags.q1done ? `<b>🎯 Volver a la relojería</b><div>Comprar la pieza por ${price()} monedas.</div>`
-    : `<b>🎯 Recuerdos de Valverde · ${proofCount()}/3</b>` + PROOFS.map(p => flags[p.flag] ? `<div class="done">☑ ${p.name}</div>` : `<div>☐ ${p.hint}</div>`).join('')
-      + (proofCount() === 3 ? '<div><b>¡Los tengo todos! Toca hablar con el relojero.</b></div>' : '');
+  box.innerHTML = flags[Q.done] ? Q.next()
+    : `<b>🎯 ${Q.title} · ${proofCount()}/3</b>` + Q.items.map(p => flags[p.flag] ? `<div class="done">☑ ${p.name}</div>` : `<div>☐ ${p.hint}</div>`).join('')
+      + (proofCount() === 3 ? `<div><b>${Q.all}</b></div>` : '');
 };

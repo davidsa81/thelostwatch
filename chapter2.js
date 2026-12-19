@@ -143,7 +143,7 @@ const ERA1955 = {
     caughtPiece: 'Me pillaron con la pieza de la gramola. Me la han quitado y Lola la ha vuelto a guardar dentro.',
   },
   rooms: ROOMS1955,
-  talkElder,
+  talkElder: () => talkElder(),
   init: initChapter2,
   update: updateChapter2,
   drawExtras: drawChapter2Extras,

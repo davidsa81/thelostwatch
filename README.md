@@ -47,6 +47,8 @@ Abre `index.html` en cualquier navegador. No necesita instalar nada.
 - Ciclo de día y noche con horarios para vecinos y tiendas
 - En 1920 la pieza se gana investigando: tres recuerdos de Valverde (pueblo, bosque y granja)... o robando la llave
   del cinturón del relojero, de puntillas, y despistando después a los guardias
+- En 1955 hay que reparar la gramola (disco, aguja y permiso de Lola) y en 1347 acabar el primer reloj del pueblo,
+  con un preso que solo ayuda a quien responde bien a sus preguntas
 - Interiores con sigilo: panadería, relojería y cafetería
 - Trabajos: reparto de pan y de batidos, pesca, manzanas y botellas
 - Tienda, inventario y mapa

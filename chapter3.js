@@ -221,14 +221,14 @@ function talkAlonso() {
     addDiary('alonso_av', 'Maese Alonso dice que el dibujo se lo hizo «el viajero Adrián»... que ahora está preso en el castillo, acusado de brujería.');
     return;
   }
-  if (flags.alonsoAsk && flags.gotIron && flags.gotWax) { alonsoGift(); return; }
+  if (flags.alonsoAsk && flags.gotIron && flags.gotWax && flags.pfPlano) { alonsoGift(); return; }
   if (flags.alonsoAsk) {
-    const left = [!flags.gotIron && 'hierro dulce de la forja del castillo', !flags.gotWax && 'cera de las abejas del monasterio'].filter(Boolean);
-    say(a, `Aún me falta ${left.join(' y ')}. ¡Sin eso no hay tic-tac!`, 4); return;
+    const left = [!flags.gotIron && 'hierro dulce de la forja del castillo', !flags.gotWax && 'cera de las abejas del monasterio', !flags.pfPlano && 'el plano de la última rueda, que solo conoce el preso Adrián'].filter(Boolean);
+    say(a, `Aún me falta ${left.join('; ')}. ¡Sin eso no hay tic-tac!`, 4); return;
   }
   flags.alonsoAsk = true;
-  say(a, 'Si queréis ayudarme, me faltan dos cosas: hierro dulce de la forja del castillo, para la rueda, y cera de las abejas del monasterio, para engrasar.', 7);
-  addDiary('alonso_ask', 'Maese Alonso necesita hierro dulce de la forja del castillo y cera del monasterio para acabar su reloj.');
+  say(a, 'Si queréis ayudarme, me faltan tres cosas: hierro dulce de la forja del castillo, cera de las abejas del monasterio y el plano de la última rueda. Ese solo lo conoce Adrián, el viajero que está preso en el castillo.', 7);
+  addDiary('alonso_ask', 'Maese Alonso necesita tres cosas para acabar su reloj: hierro dulce de la forja del castillo, cera del monasterio y el plano de la última rueda, que solo conoce el preso Adrián.');
 }
 // Ruta honrada: con el reloj terminado, Alonso te da la pieza
 function alonsoGift() {
@@ -389,7 +389,7 @@ const CASTILLO = {
     { at: [26.5, 11.05], draw: drawBanner },
   ],
   spots: [
-    { type: 'prisoner', at: [20.5, 11.7], fn: talkPrisoner, label: 'Escuchar' },
+    { type: 'prisoner', at: [20.5, 11.7], fn: () => talkPrisoner(), label: 'Escuchar' },
     { type: 'shield', at: [26.5, 11.7], fn: lookShield },
   ],
   mapIcons: [[[32.5, 12.5], '⚒️']],

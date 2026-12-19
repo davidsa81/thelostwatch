@@ -1640,7 +1640,15 @@ function callGuard() {
   flags.guardCalled = time + 10;
   const d = doorPos(room.house);
   const g = guards.filter(g => !g.inRoom).sort((a, b) => dist(a, d) - dist(b, d))[0];
-  if (g) setTimeout(() => guardEnters(g, false), 2600);
+  if (!g) return;
+  // la cuenta solo corre mientras se juega (no leyendo un diálogo) y se anula si sales
+  let left = 2600; const here = room;
+  const tick = () => {
+    if (room !== here) return;
+    if (state === 'play') left -= 100;
+    if (left > 0) setTimeout(tick, 100); else guardEnters(g, false);
+  };
+  tick();
 }
 function randomFloor() {
   for (let i = 0; i < 40; i++) {
@@ -1673,7 +1681,7 @@ function updateRoom(dt) {
     if (A.t <= 0) { A.mode = 'front'; A.t = room.frontTime[0] + Math.random() * (room.frontTime[1] - room.frontTime[0]); }
   }
   // ¿te ve haciendo algo raro?
-  const facing = A.mode === 'front' || npc.dir > 0;
+  const facing = A.mode === 'front' || Math.sin(npc.dir) > 0;
   if (facing && A.cool <= 0 && canSee(npc, 300, 1.15)) {
     let why = null;
     if (!player.disguised) why = room.alarm.rude;
