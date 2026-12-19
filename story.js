@@ -313,7 +313,7 @@ const _act = act;
 act = function () { dlg.until = performance.now() + 6000; _act(); };
 const _sayD = say;
 say = function (ent, text, t) {
-  if (dialogFor(ent, text)) { dlg.queue.push({ ent, text }); if (!dlg.open) setTimeout(nextDialog, 0); return; }
+  if (dialogFor(ent, text)) { dlg.queue.push({ ent, text, name: speakerName(ent), look: speakerLook(ent) }); if (!dlg.open) setTimeout(nextDialog, 0); return; }
   _sayD(ent, text, t);
 };
 function dialogFor(ent, text) {
@@ -336,13 +336,15 @@ function nextDialog() {
   if (state !== 'play') { dlg.queue.splice(0).forEach(d => _sayD(d.ent, d.text, 3)); return; }
   const d = dlg.queue.shift();
   dlg.open = true; dlg.cur = d; dlg.chars = 0; dlg.openT = performance.now(); dlg.prev = state; state = 'dialog';
-  $('dlgName').textContent = speakerName(d.ent);
+  $('dlgName').textContent = d.name;
   $('dlgText').textContent = '';
   $('dlg').style.display = 'flex'; $('dlg').classList.toggle('me', d.ent === player);
   drawPortrait();
 }
 function tickDialog(dt) {
   const d = dlg.cur; if (!d) return;
+  // seguro: si otra pantalla ha tomado el control, el cuadro no se queda enganchado (una pista sí vuelve a la conversación)
+  if (state !== 'dialog' && state !== 'clue') { dlg.open = false; dlg.cur = null; dlg.queue.length = 0; $('dlg').style.display = 'none'; return; }
   if (dlg.chars < d.text.length) { dlg.chars = Math.min(d.text.length, dlg.chars + dt * 45); $('dlgText').textContent = d.text.slice(0, Math.floor(dlg.chars)); }
   drawPortrait();
 }
@@ -399,7 +401,7 @@ function speakerLook(ent) {
 const portraitCv = $('dlgFace'), portraitCtx = portraitCv.getContext('2d');
 function drawPortrait() {
   const d = dlg.cur; if (!d) return;
-  const L = speakerLook(d.ent), k = Math.min(window.devicePixelRatio || 1, 2), S = 92;
+  const L = d.look, k = Math.min(window.devicePixelRatio || 1, 2), S = 92;
   if (portraitCv.width !== S * k) { portraitCv.width = portraitCv.height = S * k; }
   const g = portraitCtx; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, S * k, S * k);
   if (!L) return;
@@ -412,4 +414,16 @@ function drawPortrait() {
     ctx.restore();
   } finally { ctx = main; }
 }
-// si llega un bocadillo que no es conversación mientras la caja está abierta, se queda en cola igual
+// La pantalla de «pieza conseguida» espera a que se cierren las conversaciones y las pistas
+const _showWinD = showWin;
+let winWait = null;
+showWin = function () {
+  const now = { chapter, pieces };
+  clearTimeout(winWait);
+  const tryWin = () => {
+    if (state === 'intro' || state === 'story' || chapter !== now.chapter || pieces !== now.pieces) return;   // se ha empezado otra partida
+    if (state !== 'play' || dlg.open || dlg.queue.length) { winWait = setTimeout(tryWin, 200); return; }
+    _showWinD();
+  };
+  tryWin();
+};

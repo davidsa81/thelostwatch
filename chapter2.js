@@ -259,7 +259,7 @@ function lolaGift() {
   flags.lolaGift = true; emote(lola, '!');
   say(lola, 'Trabajas bien, cielo. Mi gramola vino de la vieja relojería y dentro hay un cacharro dorado que hace ruido. Mi madre dice que es para ti... Toma.', 7);
   setTimeout(() => {
-    if (!room) return;
+    if (chapter !== 1 || bought) return;   // te la da aunque ya hayas salido de la sala
     pieces = 2; bought = true; sfx('win'); player.hop = 0.35; sparkles(player.x, player.y - 50, 12);
     addDiary('piece2', '¡La segunda pieza! Lola la ha sacado de su gramola y me la ha regalado. Al encajarla, el reloj ha marcado un instante 1347.');
     setTimeout(showWin, 1600);

@@ -236,7 +236,7 @@ function alonsoGift() {
   flags.alonsoGift = true; flags.gotIron = flags.gotWax = false; emote(alonso, '!');
   say(alonso, '¡Hierro y cera! Ahora la rueda girará... Y esto: el viajero me dejó una pieza dorada y dijo que un gnomo de gorro verde vendría a por ella. Sois vos, ¿verdad? Tomad.', 7);
   setTimeout(() => {
-    if (!room) return;
+    if (chapter !== 2 || bought) return;   // te la da aunque ya hayas salido de la sala
     pieces = 3; bought = true; sfx('win'); player.hop = 0.35; sparkles(player.x, player.y - 50, 12);
     for (let k = 0; k < 4; k++) bellSound(k, 0.05, k * 0.5);
     addDiary('piece3', '¡La tercera pieza! Maese Alonso ha terminado su reloj y me la ha dado. «El viajero dijo que vendría un gnomo», ha dicho.');
