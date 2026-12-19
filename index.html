@@ -53,6 +53,8 @@
   .diarycard h2 { text-align: center; }
   #diaryList { padding-left: 22px; margin: 6px 0 12px; }
   #diaryList li { margin: 8px 0; line-height: 1.4; font-style: italic; }
+  #diaryQuest { text-align: left; background: #fff6d8; border: 2px solid #d9b45a; border-radius: 10px; padding: 10px 14px; margin: 0 0 12px; line-height: 1.5; }
+  #diaryQuest .done { color: #3f7a2a; font-weight: bold; }
   .diarycard button { display: block; margin: 0 auto; }
   #stam { flex: 1; height: 8px; background: rgba(0,0,0,.15); border-radius: 3px; overflow: hidden; }
   #stamFill { height: 100%; width: 100%; background: #6aa84f; transition: background .2s; }
@@ -168,7 +170,7 @@
   <div class="mrow" id="hInvRow"><span id="hInv" style="display:none"></span></div>
   <div class="mbtns"><button id="btnTravel" title="Viajar a otra época (T)" style="display:none">⏩ Viajar</button><button id="btnMap" title="Mapa (M)" style="display:none">🗺️ Mapa</button><button id="btnDiary" title="Diario (J)">📓 Diario<i id="diaryDot"></i></button><button id="btnPause" title="Pausa (Esc)">⏸ Pausa</button></div>
 </div>
-<div id="diary" class="overlay" style="display:none"><div class="card diarycard"><h2>📓 Diario</h2><ol id="diaryList"></ol><button id="diaryClose">Cerrar</button></div></div>
+<div id="diary" class="overlay" style="display:none"><div class="card diarycard"><h2>📓 Diario</h2><div id="diaryQuest" style="display:none"></div><ol id="diaryList"></ol><button id="diaryClose">Cerrar</button></div></div>
 <div id="prompt"></div>
 <div id="eatUI" style="display:none"></div>
 <div id="saveIcon">💾 Partida guardada</div>
@@ -197,6 +199,7 @@
 <script src="sleep.js"></script>
 <script src="story.js"></script>
 <script src="doors.js"></script>
+<script src="quest1.js"></script>
 <script>boot();</script>
 </body>
 </html>

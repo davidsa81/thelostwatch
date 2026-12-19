@@ -45,6 +45,8 @@ Abre `index.html` en cualquier navegador. No necesita instalar nada.
   y el juego espera hasta que lo cierras. Las pistas también esperan a que pulses «Continuar».
 
 - Ciclo de día y noche con horarios para vecinos y tiendas
+- En 1920 la pieza se gana investigando: tres recuerdos de Valverde (pueblo, bosque y granja)... o robando la llave
+  del cinturón del relojero, de puntillas, y despistando después a los guardias
 - Interiores con sigilo: panadería, relojería y cafetería
 - Trabajos: reparto de pan y de batidos, pesca, manzanas y botellas
 - Tienda, inventario y mapa

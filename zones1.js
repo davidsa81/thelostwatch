@@ -30,7 +30,7 @@ const BOSQUE = {
     diary: 'En el bosque crecen setas. En el pueblo seguro que alguien me las compra.' },
   guardLook: 'ranger',
   guards: [[[44.5, 17], [33, 17], [24.5, 19.5], [20.5, 23.5], [14.5, 24.5], [20.5, 23.5], [24.5, 19.5], [33, 17]]],
-  npcs: [{ id: 'bruno', at: [28.6, 16.7], look: 'bruno', hours: [7, 20], face: Math.PI / 2, talk: talkBruno, seed: 12 }],
+  npcs: [{ id: 'bruno', at: [28.6, 16.7], look: 'bruno', hours: [7, 20], face: Math.PI / 2, talk: n => talkBruno(n), seed: 12 }],
   blocks: [[28, 13], [10, 26], [38, 27], ...STONES.map(([x, y]) => [Math.floor(x), Math.floor(y)])],
   props: [
     { at: [28.6, 13.9], draw: drawWoodpile },
@@ -187,7 +187,7 @@ const GRANJA = {
   exits: { W: { to: 'town', at: [46.3, 17], sign: [1.6, 15.3] } },
   houses: [{ roof: '#b4503c', wall: '#f1e4c8' }, { roof: '#7a3226', wall: '#c0503a', sign: 'GRANJA LA ESPIGA', planks: true }],
   guards: [[[3, 17], [27.5, 17], [30.5, 15], [30.5, 7.5], [35, 7]]],
-  npcs: [{ id: 'tomasa', at: [11.6, 15.4], look: 'tomasa', hours: [6, 20], face: Math.PI / 2, talk: talkTomasa, seed: 13 }],
+  npcs: [{ id: 'tomasa', at: [11.6, 15.4], look: 'tomasa', hours: [6, 20], face: Math.PI / 2, talk: n => talkTomasa(n), seed: 13 }],
   blocks: [[36, 3, 3, 3], [9, 23]],
   props: [
     { at: [37.5, 6], draw: drawWindmill },

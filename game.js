@@ -1347,8 +1347,8 @@ function takeClothes() {
   addDiary('clothes', 'He cogido ropa de un tendedero. Ahora me parezco un poco más a la gente de aquí.');
 }
 function steal(b) {
-  b.full = false; b.t = 45; b.wob = 0.4; player.coins += 3; player.stealT = 1.5; player.reach = 0.45;
-  sfx('coin'); flyCoins(b.x, b.y - 8, 3);
+  b.full = false; b.t = 45; b.wob = 0.4; const n = ERA.basketCoins || 3; player.coins += n; player.stealT = 1.5; player.reach = 0.45;
+  sfx('coin'); flyCoins(b.x, b.y - 8, n);
   setTimeout(() => sparkles(player.x, player.y - 40, 6), 500);
 }
 function talkClockmaker() {
@@ -1363,12 +1363,12 @@ function talkClockmaker() {
   }
   if (houseOpen && !clockmaker.toldValverde) {
     clockmaker.toldValverde = true; emote(clockmaker, '!');
-    say(clockmaker, '¿Valverde? Fue mi maestro. Desapareció en 1890... Dijo que un día vendría alguien «de otro tiempo». Por él, la pieza es suya por 5 monedas.', 6);
-    addDiary('clock_valverde', 'El relojero fue aprendiz de Adrián Valverde, que desapareció en 1890 anunciando que vendría alguien «de otro tiempo». Ahora me deja la pieza por 5 monedas.');
+    say(clockmaker, '¿Ha entrado en la casa del maestro? Nadie lo lograba desde que desapareció, en 1890... Entonces, la pieza es suya por 5 monedas.', 6);
+    addDiary('clock_valverde', 'El relojero fue aprendiz de Adrián Valverde, que desapareció en 1890 anunciando que vendría alguien «de otro tiempo». Como he abierto su casa, me deja la pieza por 5 monedas.');
     return;
   }
   if (player.coins < price()) {
-    say(clockmaker, houseOpen ? 'Por el maestro, 5 monedas. Ni una menos.' : `¿Esta pieza dorada? Rarísima. Por ${ERA.price} monedas es suya.`, 3.5);
+    say(clockmaker, houseOpen ? 'Por el maestro, 5 monedas. Ni una menos.' : `Son ${ERA.price} monedas, para arreglar el reloj grande. Vuelva cuando las tenga.`, 3.5);
     addDiary('clock_price', `El relojero tiene una pieza dorada... y encaja con mi reloj. Pide ${ERA.price} monedas.`);
     return;
   }
@@ -1614,7 +1614,7 @@ function leaveRoom() {
     player.x = roomReturn.x; player.y = roomReturn.y + 6; player.dir = Math.PI / 2; player.vx = player.vy = 0;
     sfx('door');
     if (chasing) { chasing.x = roomReturn.x; chasing.y = roomReturn.y - 4; setState(chasing, 'chase'); chasing.lastSeen = { x: player.x, y: player.y }; chasing.alert = 1; }
-    if (escapedWithPiece && !chasing) {
+    if (escapedWithPiece && !chasing && !thiefChase()) {
       flags.stoleDone = true;
       addDiary('piece_stolen', ERA.texts.stolen);
       setTimeout(showWin, 900);
@@ -1722,7 +1722,6 @@ function roomInteractables() {
     if (flags.breadDay !== day) list.push({ ...R(2.5, 2.25), label: 'Coger', fn: takeBread });
     list.push({ ...R(9.5, 1.3), label: 'Examinar', fn: lookPhoto });
   } else {
-    if (!flags.clockKey) list.push({ ...R(4.5, 1.3), label: 'Coger', fn: takeClockKey });
     list.push({ ...R(6.5, 2.2), label: 'Examinar', fn: lookGrandfather });
     list.push({ ...R(10.5, 2.2), label: 'Examinar', fn: readClockNotebook });
     if (!bought) list.push({ ...R(8.5, 4.15), label: 'Examinar', fn: openVitrina });
@@ -1750,11 +1749,6 @@ function lookPhoto() {
   addSecret('photo');
 }
 // --- Relojería ---
-function takeClockKey() {
-  flags.clockKey = true; player.stealT = 1.6; player.reach = 0.5; sfx('coin'); sparkles(player.x, player.y - 50, 4);
-  say(player, 'Una llavecita dorada...', 1.8);
-  addDiary('clock_key', 'Detrás del mostrador de la relojería colgaba una llavecita dorada. Me la he guardado.');
-}
 function lookGrandfather() {
   sfx('note'); emote(player, '?');
   toast('🕰️ El gran reloj de pie está parado. Sus agujas marcan la <b>1:47</b>... <i>1347</i>, como la piedra del río.', 6000);
@@ -1764,7 +1758,7 @@ function lookGrandfather() {
 function readClockNotebook() {
   player.stealT = 1.2; player.reach = 0.5; sfx('cloth');
   toast('📒 Un cuaderno de notas del relojero: <i>«El maestro dijo que vendría alguien de otro tiempo a por las piezas. Si es verdad... ¿por qué iba a dárselas?»</i>', 7000);
-  addDiary('clock_notebook', 'He leído el cuaderno del relojero: sabe que alguien vendría «de otro tiempo» a por las piezas... y duda si dármelas. ¿Por eso me cobra tanto?');
+  addDiary('clock_notebook', 'He leído el cuaderno del relojero: sabe que alguien vendría «de otro tiempo» a por las piezas... y duda si dármelas.');
 }
 function openVitrina() {
   if (!flags.clockKey) { sfx('no'); say(player, 'La vitrina está cerrada con llave. Dentro brilla algo dorado...', 2.4); return; }
@@ -1903,14 +1897,6 @@ function drawClockshopBack(wallTop) {
   // reloj de cuco
   const cx = R(8.2, 0).x, cy = wallTop + 4;
   ctx.beginPath(); ctx.moveTo(cx - 16, cy + 14); ctx.lineTo(cx, cy); ctx.lineTo(cx + 16, cy + 14); ctx.closePath(); fs(ctx, '#6a3a22', OUTL, 1.6);
-  // la llavecita colgada (detrás del mostrador)
-  if (!flags.clockKey) {
-    const k = R(4.5, 0); const ky = wallTop + 92 + Math.sin(time * 2) * 1;
-    ctx.strokeStyle = '#3a2a1a'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(k.x, wallTop + 82); ctx.lineTo(k.x, ky - 6); ctx.stroke();
-    circ(ctx, k.x, ky - 3, 4); ctx.strokeStyle = '#e8c45a'; ctx.lineWidth = 2.4; ctx.stroke();
-    ctx.fillStyle = '#e8c45a'; ctx.fillRect(k.x - 1.2, ky, 2.4, 11); ctx.fillRect(k.x, ky + 7, 4, 2); ctx.fillRect(k.x, ky + 10, 3, 2);
-    if (Math.sin(time * 2.5) > 0.9) sparkles(k.x, ky + 4, 1);
-  }
   // estantería con relojes de mesa
   const s0 = R(1, 1), sw = 3 * TILE;
   rr(ctx, s0.x + 2, s0.y - 44, sw - 4, TILE + 40, 4); fs(ctx, '#5e3f28', OUTL, 2.2);
